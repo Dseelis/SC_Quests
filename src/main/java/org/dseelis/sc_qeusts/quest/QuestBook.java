@@ -424,7 +424,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
         try {
             var result = parser.parse(reader);
             if (reader.canRead()) throw new QuestDataException("reward_components_trailing");
-            return new net.minecraft.commands.arguments.item.ItemInput(result.item(), result.components()).createItemStack(1, false);
+            return result.createItemStack(1);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException exception) {
             var error = new QuestDataException("reward_components", reward.item);
             error.initCause(exception);
