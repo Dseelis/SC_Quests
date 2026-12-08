@@ -912,7 +912,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                         new QuestEditorFields.Field("decor_layer", marker.layer().name(), 8, QuestEditorFields.Picker.LAYER)),
                 values -> {
                     String value = values.get(0).strip();
-                    var resource = net.minecraft.resources.ResourceLocation.tryParse(value);
+                    var resource = net.minecraft.resources.Identifier.tryParse(value);
                     if (value.isBlank() || kind == QuestBook.MarkerKind.LINK && !draft.nodes.containsKey(value)
                             || kind == QuestBook.MarkerKind.IMAGE && (resource == null || !QuestBook.validId(value)
                             || !resource.getPath().startsWith("textures/") || !resource.getPath().endsWith(".png"))) {

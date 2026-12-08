@@ -3,7 +3,7 @@ package org.dseelis.sc_qeusts.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.HashMap;
@@ -51,23 +51,23 @@ public final class QuestTeams {
 
     QuestTeams(ListTag saved) {
         for (int i = 0; i < saved.size(); i++) {
-            CompoundTag entry = saved.getCompound(i);
-            Team team = new Team(entry.getString("name"), entry.getCompound("progress"));
-            team.visitorAccess = entry.getInt("visitorAccess");
-            team.visitorLocks = entry.getInt("visitorLocks");
-            ListTag members = entry.getList("members", Tag.TAG_COMPOUND);
+            CompoundTag entry = saved.getCompoundOrEmpty(i);
+            Team team = new Team(entry.getStringOr("name", ""), entry.getCompoundOrEmpty("progress"));
+            team.visitorAccess = entry.getIntOr("visitorAccess", 0);
+            team.visitorLocks = entry.getIntOr("visitorLocks", 0);
+            ListTag members = entry.getListOrEmpty("members");
             for (int j = 0; j < members.size(); j++) {
-                CompoundTag member = members.getCompound(j);
-                UUID id = member.getUUID("id");
-                team.members.put(id, member.getString("name"));
+                CompoundTag member = members.getCompoundOrEmpty(j);
+                UUID id = member.read("id", UUIDUtil.CODEC).orElseThrow();
+                team.members.put(id, member.getStringOr("name", ""));
                 membership.put(id, team);
             }
             if (team.members.isEmpty()) {
                 continue;
             }
-            ListTag invitations = entry.getList("invitations", Tag.TAG_STRING);
+            ListTag invitations = entry.getListOrEmpty("invitations");
             for (int j = 0; j < invitations.size(); j++) {
-                team.invitations.add(UUID.fromString(invitations.getString(j)));
+                team.invitations.add(UUID.fromString(invitations.getStringOr(j, "")));
             }
             byName.put(key(team.name), team);
         }
@@ -84,7 +84,7 @@ public final class QuestTeams {
             ListTag members = new ListTag();
             for (var member : team.members.entrySet()) {
                 CompoundTag data = new CompoundTag();
-                data.putUUID("id", member.getKey());
+                data.store("id", UUIDUtil.CODEC, member.getKey());
                 data.putString("name", member.getValue());
                 members.add(data);
             }

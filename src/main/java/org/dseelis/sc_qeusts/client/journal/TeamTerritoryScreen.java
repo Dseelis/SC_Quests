@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor.ABGR32;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -33,7 +33,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private final Map<Long, Tile> claims = new HashMap<>();
     private final LinkedHashMap<Long, int[]> terrain = new LinkedHashMap<>();
     private View view;
-    private ResourceLocation dimension;
+    private Identifier dimension;
     private ChunkPos selected;
     private int centerX;
     private int centerZ;
@@ -106,7 +106,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private void centerOnPlayer() {
         if (minecraft.player == null) return;
         var player = minecraft.player;
-        ResourceLocation current = player.level().dimension().location();
+        Identifier current = player.level().dimension().identifier();
         if (!current.equals(dimension)) {
             dimension = current;
             view = null;
@@ -114,7 +114,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             claims.clear();
             selected = null;
         }
-        setCenter(player.chunkPosition().x, player.chunkPosition().z);
+        setCenter(player.chunkPosition().x(), player.chunkPosition().z());
     }
 
     private void setCenter(int x, int z) {
@@ -131,13 +131,13 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void change(Action action) {
         if (selected == null) return;
-        send(action, selected.x, selected.z, target);
+        send(action, selected.x(), selected.z(), target);
         needsView = true;
     }
 
     @Override
     public void tick() {
-        if (minecraft.player != null && !minecraft.player.level().dimension().location().equals(dimension)) centerOnPlayer();
+        if (minecraft.player != null && !minecraft.player.level().dimension().identifier().equals(dimension)) centerOnPlayer();
         ticks++;
         if (feedbackTicks > 0 && --feedbackTicks == 0) feedback = null;
         if ((needsView && ticks >= 10) || ticks >= 20) {
@@ -151,7 +151,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         if (!updated.dimension().equals(dimension)) return;
         view = updated;
         claims.clear();
-        updated.tiles().forEach(tile -> claims.put(ChunkPos.asLong(tile.x(), tile.z()), tile));
+        updated.tiles().forEach(tile -> claims.put(ChunkPos.pack(tile.x(), tile.z()), tile));
         updateButtons();
     }
 
@@ -161,11 +161,11 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     private boolean inView(ChunkPos pos) {
-        return view != null && Math.abs(pos.x - view.x()) <= MAP_RADIUS && Math.abs(pos.z - view.z()) <= MAP_RADIUS;
+        return view != null && Math.abs(pos.x() - view.x()) <= MAP_RADIUS && Math.abs(pos.z() - view.z()) <= MAP_RADIUS;
     }
 
     private Tile selectedTile() {
-        return selected == null ? null : claims.get(selected.toLong());
+        return selected == null ? null : claims.get(selected.pack());
     }
 
     private void openAccess() {
@@ -209,9 +209,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         ChunkPos inspected = hovered == null ? selected : hovered;
         Component hint = tr("controls");
         if (inspected != null) {
-            Tile tile = claims.get(inspected.toLong());
-            hint = tile == null ? tr("coordinates", inspected.x, inspected.z)
-                    : tr(tile.forced() && view.limits().forceEnabled() ? "forced_tile" : "claimed_tile", inspected.x, inspected.z, tile.team());
+            Tile tile = claims.get(inspected.pack());
+            hint = tile == null ? tr("coordinates", inspected.x(), inspected.z())
+                    : tr(tile.forced() && view.limits().forceEnabled() ? "forced_tile" : "claimed_tile", inspected.x(), inspected.z(), tile.team());
         }
         graphics.drawString(font, QuestScreen.fitText(font, feedback == null ? hint : feedback, width - 16),
                 8, height - 61, feedback == null ? MUTED.value() : ACCENT.value());
@@ -230,7 +230,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                     int x = mapLeft + column * cellSize;
                     int y = mapTop + row * cellSize;
                     paintTerrain(graphics, pos, x, y);
-                    Tile tile = claims.get(pos.toLong());
+                    Tile tile = claims.get(pos.pack());
                     if (tile != null) {
                         boolean own = tile.team().equals(view.team());
                         graphics.fill(x, y, x + cellSize, y + cellSize, own ? 0x8050BCA4 : 0x80C36567);
@@ -250,9 +250,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     private void paintTerrain(GuiGraphics graphics, ChunkPos pos, int x, int y) {
-        int[] colors = terrain.get(pos.toLong());
+        int[] colors = terrain.get(pos.pack());
         if (colors == null) {
-            var chunk = minecraft.level.getChunkSource().getChunk(pos.x, pos.z, ChunkStatus.FULL, false);
+            var chunk = minecraft.level.getChunkSource().getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false);
             if (chunk == null) {
                 graphics.fill(x, y, x + cellSize, y + cellSize, MAP.value());
                 return;
@@ -272,7 +272,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                 }
             }
             if (terrain.size() >= 1024) terrain.pollFirstEntry();
-            terrain.put(pos.toLong(), colors);
+            terrain.put(pos.pack(), colors);
         }
         for (int z = 0; z < SAMPLES; z++) {
             for (int column = 0; column < SAMPLES; column++) {

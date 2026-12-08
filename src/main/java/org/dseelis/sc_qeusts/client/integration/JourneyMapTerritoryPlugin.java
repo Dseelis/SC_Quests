@@ -12,7 +12,7 @@ import journeymap.api.v2.common.JourneyMapPlugin;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import org.dseelis.sc_qeusts.Sc_qeusts;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
@@ -29,7 +29,7 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
 
     private final Map<Long, Entry> drawn = new HashMap<>();
     private IClientAPI api;
-    private ResourceLocation dimension;
+    private Identifier dimension;
 
     @Override
     public void initialize(IClientAPI api) {
@@ -46,8 +46,8 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
         var state = api.getUIState(Context.UI.Fullscreen);
         if (state == null || !state.active) state = api.getUIState(Context.UI.Minimap);
         if (state == null || !state.active || state.dimension == null || state.mapCenter == null) return null;
-        var center = new ChunkPos(state.mapCenter);
-        return new TerritoryOverlay.Area(state.dimension.location(), center.x, center.z);
+        var center = ChunkPos.containing(state.mapCenter);
+        return new TerritoryOverlay.Area(state.dimension.identifier(), center.x(), center.z());
     }
 
     @Override
@@ -62,7 +62,7 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
         }
         var updated = new HashMap<Long, Style>();
         for (var tile : view.tiles()) {
-            updated.put(ChunkPos.asLong(tile.x(), tile.z()), new Style(tile.team(), tile.team().equals(view.team()),
+            updated.put(ChunkPos.pack(tile.x(), tile.z()), new Style(tile.team(), tile.team().equals(view.team()),
                     tile.forced() && view.limits().forceEnabled()));
         }
         drawn.entrySet().removeIf(entry -> {
@@ -71,7 +71,7 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
             return true;
         });
         updated.forEach((chunk, style) -> {
-            if (!drawn.containsKey(chunk)) draw(new ChunkPos(chunk), style);
+            if (!drawn.containsKey(chunk)) draw(ChunkPos.unpack(chunk), style);
         });
     }
 
@@ -80,14 +80,14 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
         var shape = new ShapeProperties().setFillColor(color).setFillOpacity(0.32f)
                 .setStrokeColor(style.forced() ? 0xFFD26B : color).setStrokeOpacity(0.9f).setStrokeWidth(1f);
         var polygon = new PolygonOverlay(getModId(), ResourceKey.create(Registries.DIMENSION, dimension),
-                shape, PolygonHelper.createChunkPolygon(pos.x, 64, pos.z));
+                shape, PolygonHelper.createChunkPolygon(pos.x(), 64, pos.z()));
         polygon.setActiveUIs(Context.UI.Fullscreen, Context.UI.Minimap);
         polygon.setOverlayGroupName(Component.translatable("screen.sc_qeusts.territory.title").getString());
         polygon.setTitle(Component.translatable(style.forced() ? "screen.sc_qeusts.territory.forced_tile"
-                : "screen.sc_qeusts.territory.claimed_tile", pos.x, pos.z, style.team()).getString());
+                : "screen.sc_qeusts.territory.claimed_tile", pos.x(), pos.z(), style.team()).getString());
         try {
             api.show(polygon);
-            drawn.put(pos.toLong(), new Entry(style, polygon));
+            drawn.put(pos.pack(), new Entry(style, polygon));
         } catch (Exception exception) {
             LOGGER.debug("Could not display chunk {} in JourneyMap", pos, exception);
         }

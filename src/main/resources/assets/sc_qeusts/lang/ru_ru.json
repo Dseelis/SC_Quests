@@ -1,7 +1,7 @@
 {
   "sidebar_button.sc_qeusts.quests": "Квесты",
   "sidebar_button.sc_qeusts.quests.tooltip": "Открыть журнал SC Quests",
-  "key.categories.sc_qeusts": "SC Quests",
+  "key.category.sc_qeusts.quests": "SC Quests",
   "key.sc_qeusts.open": "Открыть журнал квестов",
   "screen.sc_qeusts.quests": "Квесты",
   "screen.sc_qeusts.close": "Закрыть журнал",

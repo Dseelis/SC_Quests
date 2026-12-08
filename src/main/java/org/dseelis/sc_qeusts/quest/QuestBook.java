@@ -14,7 +14,7 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
@@ -389,7 +389,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
     }
 
     public static ItemStack stack(String id) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).getDefaultInstance();
+        return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)).getDefaultInstance();
     }
 
     public static String iconItem(String icon) {
@@ -575,7 +575,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
         }
         return switch (marker.kind) {
             case TEXT -> true;
-            case IMAGE -> validId(marker.value) && ResourceLocation.parse(marker.value).getPath().startsWith("textures/")
+            case IMAGE -> validId(marker.value) && Identifier.parse(marker.value).getPath().startsWith("textures/")
                     && marker.value.endsWith(".png");
             case LINK -> validId(marker.value);
         };
@@ -596,22 +596,22 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
             case CHECK -> task.count == 1;
             case ITEM, CRAFT -> validItemTarget(task.target);
             case KILL -> isTag(task.target) ? validId(task.target.substring(1))
-                    : validId(task.target) && BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(task.target));
+                    : validId(task.target) && BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(task.target));
             case ADVANCEMENT -> task.count == 1 && AdvancementGoal.parse(task.target) != null;
             case BIOME, STRUCTURE, DIMENSION -> task.count == 1 && validId(task.target);
             case AREA -> task.count == 1 && Area.parse(task.target) != null;
             case BOX -> task.count == 1 && Box.parse(task.target) != null;
             case XP, LEVEL -> true;
-            case STAT -> validId(task.target) && BuiltInRegistries.CUSTOM_STAT.containsKey(ResourceLocation.parse(task.target));
+            case STAT -> validId(task.target) && BuiltInRegistries.CUSTOM_STAT.containsKey(Identifier.parse(task.target));
         };
     }
 
-    public record AdvancementGoal(ResourceLocation id, String criterion) {
+    public record AdvancementGoal(Identifier id, String criterion) {
         public static AdvancementGoal parse(String value) {
             if (value == null) return null;
             String[] parts = value.split("#", 2);
             if (!validId(parts[0]) || parts.length == 2 && parts[1].isBlank()) return null;
-            return new AdvancementGoal(ResourceLocation.parse(parts[0]), parts.length == 2 ? parts[1] : "");
+            return new AdvancementGoal(Identifier.parse(parts[0]), parts.length == 2 ? parts[1] : "");
         }
     }
 
@@ -631,7 +631,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
             }
         }
 
-        public boolean contains(ResourceLocation dim, net.minecraft.core.BlockPos pos) {
+        public boolean contains(Identifier dim, net.minecraft.core.BlockPos pos) {
             return (dimension.equals("*") || dimension.equals(dim.toString()))
                     && inside(pos.getX(), x, width) && inside(pos.getY(), y, height) && inside(pos.getZ(), z, depth);
         }
@@ -641,7 +641,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
         }
     }
 
-    public record Area(ResourceLocation dimension, net.minecraft.core.BlockPos center, int radius) {
+    public record Area(Identifier dimension, net.minecraft.core.BlockPos center, int radius) {
         public static Area parse(String text) {
             if (text == null) return null;
             String[] halves = text.split("@", -1);
@@ -652,7 +652,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
                 int x = Integer.parseInt(numbers[0]), y = Integer.parseInt(numbers[1]), z = Integer.parseInt(numbers[2]);
                 int r = Integer.parseInt(numbers[3]);
                 if (r <= 0 || r > 100_000 || Math.abs((long) x) > 30_000_000 || Math.abs((long) z) > 30_000_000) return null;
-                return new Area(ResourceLocation.parse(halves[0]), new net.minecraft.core.BlockPos(x, y, z), r);
+                return new Area(Identifier.parse(halves[0]), new net.minecraft.core.BlockPos(x, y, z), r);
             } catch (NumberFormatException ignored) {
                 return null;
             }
@@ -715,15 +715,15 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
     }
 
     public static Optional<HolderSet.Named<Item>> itemTag(String value) {
-        return BuiltInRegistries.ITEM.getTag(ItemTags.create(ResourceLocation.parse(value.substring(1))));
+        return BuiltInRegistries.ITEM.get(ItemTags.create(Identifier.parse(value.substring(1))));
     }
 
     public static boolean validItem(String value) {
-        return validId(value) && BuiltInRegistries.ITEM.get(ResourceLocation.parse(value)) != Items.AIR;
+        return validId(value) && BuiltInRegistries.ITEM.getValue(Identifier.parse(value)) != Items.AIR;
     }
 
     public static boolean validId(String value) {
-        return value != null && value.length() <= 128 && value.contains(":") && ResourceLocation.tryParse(value) != null;
+        return value != null && value.length() <= 128 && value.contains(":") && Identifier.tryParse(value) != null;
     }
 
     private static void require(boolean condition, String key, Object... args) {

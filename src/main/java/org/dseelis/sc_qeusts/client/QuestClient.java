@@ -1,5 +1,6 @@
 package org.dseelis.sc_qeusts.client;
 
+import org.dseelis.sc_qeusts.Sc_qeusts;
 import org.dseelis.sc_qeusts.client.config.QuestConfigScreen;
 import org.dseelis.sc_qeusts.client.editor.QuestEditorScreen;
 import org.dseelis.sc_qeusts.client.integration.QuestInventoryShortcut;
@@ -32,7 +33,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -46,7 +47,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class QuestClient {
     public static final KeyMapping OPEN = new KeyMapping("key.sc_qeusts.open", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.sc_qeusts");
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, KeyMapping.Category.register(Sc_qeusts.id("quests")));
     private static final ModConfigSpec CONFIG;
     public static final ModConfigSpec.EnumValue<RecipeViewer.Viewer> VIEWER;
     public static final ModConfigSpec.BooleanValue SHOW_INVENTORY;
@@ -85,8 +86,8 @@ public final class QuestClient {
                     (mod, parent) -> QuestConfigScreen.create(parent));
         }
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN));
-        modBus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) manager -> QuestTheme.clearTextures()));
+        modBus.addListener((AddClientReloadListenersEvent event) ->
+                event.addListener(Sc_qeusts.id("textures"), (ResourceManagerReloadListener) manager -> QuestTheme.clearTextures()));
         NeoForge.EVENT_BUS.addListener(QuestClient::tooltip);
         NeoForge.EVENT_BUS.addListener(QuestClient::tick);
         NeoForge.EVENT_BUS.addListener(QuestClient::renderTracker);
@@ -232,7 +233,7 @@ public final class QuestClient {
         int extra = status.hiddenTasks() > 0 ? 1 : 0;
         int top = 34;
         graphics.fill(left, top, right, top + 21 + (visibleTasks + extra) * 11, (QuestTheme.Color.PANEL.value() & 0xFFFFFF) | 0x88000000);
-        graphics.drawString(minecraft.font, QuestScreen.fitText(minecraft.font, QuestScreen.questTitle(quest), panel - 14),
+        graphics.text(minecraft.font, QuestScreen.fitText(minecraft.font, QuestScreen.questTitle(quest), panel - 14),
                 left + 6, top + 6, QuestTheme.Color.ACCENT.value());
         for (int i = 0; i < visibleTasks; i++) {
             var task = quest.tasks().get(i);
@@ -242,11 +243,11 @@ public final class QuestClient {
             int y = top + 19 + i * 11;
             Component label = QuestScreen.fitText(minecraft.font, QuestScreen.taskLabel(task), panel - countWidth - 18);
             int color = value >= task.count() ? QuestTheme.Color.TASK_DONE.value() : QuestTheme.Color.TEXT.value();
-            graphics.drawString(minecraft.font, label, left + 6, y, color);
-            graphics.drawString(minecraft.font, count, right - countWidth - 6, y, color);
+            graphics.text(minecraft.font, label, left + 6, y, color);
+            graphics.text(minecraft.font, count, right - countWidth - 6, y, color);
         }
         if (extra > 0) {
-            graphics.drawString(minecraft.font, QuestScreen.fitText(minecraft.font,
+            graphics.text(minecraft.font, QuestScreen.fitText(minecraft.font,
                             QuestScreen.tr("secret_tasks", status.hiddenTasks()), panel - 14), left + 6,
                     top + 19 + visibleTasks * 11, QuestTheme.Color.MUTED.value());
         }

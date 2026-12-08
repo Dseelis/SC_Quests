@@ -101,7 +101,7 @@ public final class QuestCatalog {
     }
 
     private static JsonElement parse(String text) throws CommandSyntaxException {
-        return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, TagParser.parseTag(text));
+        return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, TagParser.parseCompoundFully(text));
     }
 
     public static String encode(QuestBook book) {

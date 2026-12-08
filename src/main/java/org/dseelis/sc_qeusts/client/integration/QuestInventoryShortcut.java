@@ -12,7 +12,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 
 public final class QuestInventoryShortcut {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation FTB_BUTTON = Sc_qeusts.id("quests");
-    private static final ResourceLocation FTB_ACTION = Sc_qeusts.id("open_gui");
+    private static final Identifier FTB_BUTTON = Sc_qeusts.id("quests");
+    private static final Identifier FTB_ACTION = Sc_qeusts.id("open_gui");
     private static boolean ftbRegistered;
 
     public static void registerFtbSidebar() {

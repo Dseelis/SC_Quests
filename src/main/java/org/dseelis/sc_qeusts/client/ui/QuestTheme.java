@@ -4,7 +4,7 @@ import org.dseelis.sc_qeusts.client.QuestClient;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.io.DataInputStream;
@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 
 public final class QuestTheme {
     private static final Pattern HEX = Pattern.compile("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})");
-    private static final Map<ResourceLocation, Optional<TextureSize>> textureSizes = new HashMap<>();
+    private static final Map<Identifier, Optional<TextureSize>> textureSizes = new HashMap<>();
 
     public enum Preset {
         GRUVEBOX, OCEAN, STANDARD, CUSTOM, STEAM_CORE;
@@ -118,25 +118,25 @@ public final class QuestTheme {
         CLOSE, TEAM("sc_qeusts:textures/gui/team.png"), SETTINGS("sc_qeusts:textures/gui/settings.png"), EDITOR("sc_qeusts:textures/gui/editor.png"), CLAIM, CLAIM_ALL("sc_qeusts:textures/gui/claim_all.png"), SAVE("sc_qeusts:textures/gui/save.png"), RELOAD("sc_qeusts:textures/gui/reload.png"), BACK, DELETE, ADD, SEARCH,
         ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ARROW_DOWN, LOCKED, AVAILABLE, COMPLETED, REWARD_READY;
 
-        final ResourceLocation fallback;
+        final Identifier fallback;
 
         Icon() {
             fallback = null;
         }
 
         Icon(String fallback) {
-            this.fallback = ResourceLocation.parse(fallback);
+            this.fallback = Identifier.parse(fallback);
         }
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
         }
 
-        private ResourceLocation texture() {
+        private Identifier texture() {
             if (QuestClient.THEME.preset.get() == Preset.CUSTOM) {
                 String custom = QuestClient.THEME.icons.get(this).get().strip();
                 if (!custom.isEmpty()) {
-                    ResourceLocation id = ResourceLocation.tryParse(custom);
+                    Identifier id = Identifier.tryParse(custom);
                     if (id != null && size(id).isPresent()) {
                         return id;
                     }
@@ -150,7 +150,7 @@ public final class QuestTheme {
         }
 
         public void draw(GuiGraphics graphics, int x, int y, int edge) {
-            ResourceLocation id = texture();
+            Identifier id = texture();
             if (id == null) {
                 if (this == SEARCH) {
                     int lens = Math.max(5, edge * 2 / 3);
@@ -187,7 +187,7 @@ public final class QuestTheme {
 
     public static boolean validIcon(String value) {
         String text = value.strip();
-        return text.isEmpty() || text.contains(":") && text.endsWith(".png") && ResourceLocation.tryParse(text) != null;
+        return text.isEmpty() || text.contains(":") && text.endsWith(".png") && Identifier.tryParse(text) != null;
     }
 
     public static int decode(String hex) {
@@ -203,7 +203,7 @@ public final class QuestTheme {
         textureSizes.clear();
     }
 
-    public static void drawFittedTexture(GuiGraphics graphics, ResourceLocation id, int x, int y, int edge) {
+    public static void drawFittedTexture(GuiGraphics graphics, Identifier id, int x, int y, int edge) {
         size(id).ifPresent(size -> {
             float scale = (float) edge / Math.max(size.width, size.height);
             int width = Math.max(1, Math.round(size.width * scale));
@@ -213,7 +213,7 @@ public final class QuestTheme {
         });
     }
 
-    public static boolean drawTexture(GuiGraphics graphics, ResourceLocation texture, int x, int y, int edge) {
+    public static boolean drawTexture(GuiGraphics graphics, Identifier texture, int x, int y, int edge) {
         var dimensions = size(texture).orElse(null);
         if (dimensions == null) {
             return false;
@@ -223,7 +223,7 @@ public final class QuestTheme {
         return true;
     }
 
-    private static Optional<TextureSize> size(ResourceLocation texture) {
+    private static Optional<TextureSize> size(Identifier texture) {
         return textureSizes.computeIfAbsent(texture, id -> Minecraft.getInstance().getResourceManager().getResource(id)
                 .flatMap(resource -> {
                     try (var stream = new DataInputStream(resource.open())) {

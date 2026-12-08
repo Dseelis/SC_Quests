@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.List;
@@ -24,8 +24,8 @@ public final class QuestTexturePicker extends QuestUiScreen {
     private static final int CELL = 34;
     private final Screen parent;
     private final Consumer<String> select;
-    private List<ResourceLocation> textures;
-    private List<ResourceLocation> matches = List.of();
+    private List<Identifier> textures;
+    private List<Identifier> matches = List.of();
     private String query = "";
     private int offset;
     private int columns;

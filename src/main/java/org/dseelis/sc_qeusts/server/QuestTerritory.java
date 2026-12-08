@@ -1,17 +1,17 @@
 package org.dseelis.sc_qeusts.server;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
@@ -24,7 +24,6 @@ import org.dseelis.sc_qeusts.Sc_qeusts;
 import org.dseelis.sc_qeusts.config.QuestSettings;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,14 +33,14 @@ import java.util.Set;
 import static org.dseelis.sc_qeusts.network.TerritoryNetwork.*;
 
 public final class QuestTerritory extends SavedData {
-    private static final Factory<QuestTerritory> FACTORY = new Factory<>(QuestTerritory::new, QuestTerritory::load);
+    private static final SavedDataType<QuestTerritory> TYPE = new SavedDataType<>(Sc_qeusts.id("territory"),
+            QuestTerritory::new, CompoundTag.CODEC.xmap(QuestTerritory::load, QuestTerritory::saveTag),
+            DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     private static final TicketController TICKETS = new TicketController(Sc_qeusts.id("territory"), QuestTerritory::validateTickets);
-    private static final TicketType<ChunkPos> WARMUP = TicketType.create(
-            "sc_qeusts_territory_warmup", Comparator.comparingLong(ChunkPos::toLong));
     private static final int CONCURRENT_WARMUPS = 4;
     private static final int TICKET_DISTANCE = 2;
 
-    private record Position(ResourceLocation dimension, long chunk) {}
+    private record Position(Identifier dimension, long chunk) {}
     private record Claim(String team, boolean forced) {}
     private final Map<Position, Claim> claims = new HashMap<>();
     private final Map<String, Set<Position>> byTeam = new HashMap<>();
@@ -52,25 +51,25 @@ public final class QuestTerritory extends SavedData {
     private boolean loadingEnabled;
 
     private static QuestTerritory get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, Sc_qeusts.MODID + "_territory");
+        return QuestSavedData.get(server, TYPE, "territory", QuestTerritory::load);
     }
 
-    private static QuestTerritory load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static QuestTerritory load(CompoundTag tag) {
         var territory = new QuestTerritory();
-        for (Tag value : tag.getList("claims", Tag.TAG_COMPOUND)) {
-            var entry = (CompoundTag) value;
-            var dimension = ResourceLocation.tryParse(entry.getString("dimension"));
-            String team = entry.getString("team");
+        for (Tag value : tag.getListOrEmpty("claims")) {
+            if (!(value instanceof CompoundTag entry)) continue;
+            var dimension = Identifier.tryParse(entry.getStringOr("dimension", ""));
+            String team = entry.getStringOr("team", "");
             if (dimension != null && !team.isBlank()) {
-                territory.put(new Position(dimension, entry.getLong("chunk")), new Claim(team, entry.getBoolean("forced")));
+                territory.put(new Position(dimension, entry.getLongOr("chunk", 0L)), new Claim(team, entry.getBooleanOr("forced", false)));
             }
         }
         territory.setDirty(false);
         return territory;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag saveTag() {
+        var tag = new CompoundTag();
         var list = new ListTag();
         claims.forEach((position, claim) -> {
             var entry = new CompoundTag();
@@ -114,12 +113,12 @@ public final class QuestTerritory extends SavedData {
     }
 
     private static void ticket(ServerLevel level, ChunkPos pos, boolean load) {
-        TICKETS.forceChunk(level, ticketOwner(pos), pos.x, pos.z, load, true);
+        TICKETS.forceChunk(level, ticketOwner(pos), pos.x(), pos.z(), load, true);
     }
 
     private void startLoading(ServerLevel level, Position position) {
-        var pos = new ChunkPos(position.chunk());
-        if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+        var pos = ChunkPos.unpack(position.chunk());
+        if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
             ticket(level, pos, true);
         } else {
             pending.put(position, level);
@@ -128,8 +127,8 @@ public final class QuestTerritory extends SavedData {
 
     private void stopLoading(Position position, ServerLevel level) {
         pending.remove(position);
-        var pos = new ChunkPos(position.chunk());
-        if (warming.remove(position) != null) level.getChunkSource().removeRegionTicket(WARMUP, pos, TICKET_DISTANCE, pos);
+        var pos = ChunkPos.unpack(position.chunk());
+        if (warming.remove(position) != null) level.getChunkSource().removeTicketWithRadius(Sc_qeusts.TERRITORY_WARMUP.get(), pos, TICKET_DISTANCE);
         ticket(level, pos, false);
     }
 
@@ -144,18 +143,18 @@ public final class QuestTerritory extends SavedData {
         for (var iterator = warming.entrySet().iterator(); iterator.hasNext();) {
             var job = iterator.next();
             var level = job.getValue();
-            var pos = new ChunkPos(job.getKey().chunk());
-            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+            var pos = ChunkPos.unpack(job.getKey().chunk());
+            if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
                 ticket(level, pos, true);
-                level.getChunkSource().removeRegionTicket(WARMUP, pos, TICKET_DISTANCE, pos);
+                level.getChunkSource().removeTicketWithRadius(Sc_qeusts.TERRITORY_WARMUP.get(), pos, TICKET_DISTANCE);
                 iterator.remove();
             }
         }
         while (warming.size() < CONCURRENT_WARMUPS && !pending.isEmpty()) {
             var job = pending.pollFirstEntry();
             var level = job.getValue();
-            var pos = new ChunkPos(job.getKey().chunk());
-            level.getChunkSource().addRegionTicket(WARMUP, pos, TICKET_DISTANCE, pos);
+            var pos = ChunkPos.unpack(job.getKey().chunk());
+            level.getChunkSource().addTicketWithRadius(Sc_qeusts.TERRITORY_WARMUP.get(), pos, TICKET_DISTANCE);
             warming.put(job.getKey(), level);
         }
     }
@@ -164,13 +163,13 @@ public final class QuestTerritory extends SavedData {
         var server = level.getServer();
         var state = get(server);
         var teams = QuestProgress.get(server).teams;
-        var dimension = level.dimension().location();
+        var dimension = level.dimension().identifier();
         tickets.getBlockTickets().forEach((owner, sets) -> {
-            sets.nonTicking().forEach((long chunk) -> tickets.removeTicket(owner, chunk, false));
-            sets.ticking().forEach((long chunk) -> {
+            sets.normal().forEach((long chunk) -> tickets.removeTicket(owner, chunk, false));
+            sets.naturalSpawning().forEach((long chunk) -> {
                 Claim claim = state.claims.get(new Position(dimension, chunk));
                 if (!forceEnabled() || claim == null || !claim.forced() || teams.named(claim.team()) == null
-                        || !owner.equals(ticketOwner(new ChunkPos(chunk)))) {
+                        || !owner.equals(ticketOwner(ChunkPos.unpack(chunk)))) {
                     tickets.removeTicket(owner, chunk, true);
                 }
             });
@@ -195,8 +194,8 @@ public final class QuestTerritory extends SavedData {
         boolean enabled = forceEnabled();
         if (enabled == loadingEnabled) return;
         loadingEnabled = enabled;
-        var levels = new HashMap<ResourceLocation, ServerLevel>();
-        server.getAllLevels().forEach(level -> levels.put(level.dimension().location(), level));
+        var levels = new HashMap<Identifier, ServerLevel>();
+        server.getAllLevels().forEach(level -> levels.put(level.dimension().identifier(), level));
         claims.forEach((position, claim) -> {
             ServerLevel level = levels.get(position.dimension());
             if (level != null && claim.forced()) {
@@ -213,7 +212,7 @@ public final class QuestTerritory extends SavedData {
         for (Position position : Set.copyOf(owned)) {
             if (state.claims.get(position).forced()) {
                 for (ServerLevel level : server.getAllLevels()) {
-                    if (level.dimension().location().equals(position.dimension())) state.stopLoading(position, level);
+                    if (level.dimension().identifier().equals(position.dimension())) state.stopLoading(position, level);
                 }
             }
             state.put(position, null);
@@ -221,10 +220,10 @@ public final class QuestTerritory extends SavedData {
     }
 
     public static void handle(ServerPlayer player, Request request) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         boolean overlay = request.action() == Action.OVERLAY;
         boolean read = request.action() == Action.VIEW || overlay;
-        if (!level.dimension().location().equals(request.dimension()) || !QuestServer.allowRequest(player, read)) return;
+        if (!level.dimension().identifier().equals(request.dimension()) || !QuestServer.allowRequest(player, read)) return;
         if (Math.abs((long) request.x()) > MAX_CHUNK_COORDINATE || Math.abs((long) request.z()) > MAX_CHUNK_COORDINATE) return;
         var server = level.getServer();
         var territory = get(server);
@@ -243,7 +242,7 @@ public final class QuestTerritory extends SavedData {
         if (!overlay || limits.enabled()) {
             for (int z = request.z() - MAP_RADIUS; z <= request.z() + MAP_RADIUS; z++) {
                 for (int x = request.x() - MAP_RADIUS; x <= request.x() + MAP_RADIUS; x++) {
-                    Claim claim = territory.claims.get(new Position(request.dimension(), ChunkPos.asLong(x, z)));
+                    Claim claim = territory.claims.get(new Position(request.dimension(), ChunkPos.pack(x, z)));
                     if (claim != null) tiles.add(new Tile(x, z, claim.team(), claim.forced()));
                 }
             }
@@ -260,9 +259,9 @@ public final class QuestTerritory extends SavedData {
 
     private Result change(ServerPlayer player, Request request, QuestTeams teams, QuestTeams.Team own, boolean operator) {
         if (!operator && (own == null || !own.owner().equals(player.getUUID()))) return Result.DENIED;
-        var level = player.serverLevel();
+        var level = player.level();
         var pos = new ChunkPos(request.x(), request.z());
-        var key = new Position(request.dimension(), pos.toLong());
+        var key = new Position(request.dimension(), pos.pack());
         var old = claims.get(key);
         Action action = request.action();
         if (action == Action.CLAIM) {
@@ -319,7 +318,7 @@ public final class QuestTerritory extends SavedData {
     public static void handleAccess(ServerPlayer player, AccessRequest request) {
         int index = request.permission();
         if (index < -1 || index >= Permission.values().length || !QuestServer.allowRequest(player, index == -1)) return;
-        var progress = QuestProgress.get(player.serverLevel().getServer());
+        var progress = QuestProgress.get(player.level().getServer());
         var own = progress.teams.team(player.getUUID());
         boolean operator = QuestServer.canEdit(player);
         var team = request.team().isBlank() ? own : progress.teams.named(request.team().strip());
@@ -371,9 +370,9 @@ public final class QuestTerritory extends SavedData {
 
     private static boolean denied(ServerPlayer player, BlockPos pos, Permission permission) {
         if (!QuestSettings.TERRITORY_ENABLED.get()) return false;
-        var level = player.serverLevel();
+        var level = player.level();
         var state = get(level.getServer());
-        var claim = state.claims.get(new Position(level.dimension().location(), new ChunkPos(pos).toLong()));
+        var claim = state.claims.get(new Position(level.dimension().identifier(), ChunkPos.containing(pos).pack()));
         if (claim == null || QuestServer.canEdit(player)) return false;
         var teams = QuestProgress.get(level.getServer()).teams;
         var owner = teams.named(claim.team());

@@ -11,7 +11,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
@@ -55,7 +55,7 @@ public final class QuestMapMarkers {
             case IMAGE -> {
                 graphics.setColor((tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f, 1);
                 int size = radius * 2;
-                QuestTheme.drawFittedTexture(graphics, ResourceLocation.parse(marker.value()), x - radius, y - radius, size);
+                QuestTheme.drawFittedTexture(graphics, Identifier.parse(marker.value()), x - radius, y - radius, size);
                 graphics.setColor(1, 1, 1, 1);
             }
             case LINK -> {

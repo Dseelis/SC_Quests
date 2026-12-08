@@ -79,7 +79,7 @@ public final class FtbQuestImport {
             }
             var chapter = read(path);
             String chapterId = requireId(chapter, path.getFileName().toString());
-            if (chapter.getString("filename").isBlank()) chapter.putString("filename", path.getFileName().toString().replaceFirst("\\.snbt$", ""));
+            if (chapter.getStringOr("filename", "").isBlank()) chapter.putString("filename", path.getFileName().toString().replaceFirst("\\.snbt$", ""));
             if (chapters.putIfAbsent(chapterId, chapter) != null) throw new QuestDataException("ftb_duplicate_chapter", chapterId);
             var members = new ArrayList<String>();
             for (var quest : compounds(chapter, "quests")) {
@@ -180,36 +180,36 @@ public final class FtbQuestImport {
             String target = canonical(link.get("linked_quest"));
             if (questIds.contains(target)) {
                 markers.add(new QuestBook.Marker(QuestBook.MarkerKind.LINK, questId(target),
-                        coordinate(link.getDouble("x")), coordinate(link.getDouble("y")), 28, 0xFFFFFF, false));
+                        coordinate(link.getDoubleOr("x", 0.0)), coordinate(link.getDoubleOr("y", 0.0)), 28, 0xFFFFFF, false));
             } else {
                 warn(id, "map_link", target);
             }
         }
         for (var image : compounds(source, "images")) {
-            String texture = image.getString("image");
-            if (image.getBoolean("dev") || image.contains("dependency") || !QuestBook.validId(texture)
+            String texture = image.getStringOr("image", "");
+            if (image.getBooleanOr("dev", false) || image.contains("dependency") || !QuestBook.validId(texture)
                     || !texture.contains(":textures/") || !texture.endsWith(".png")) {
                 warn(id, "image", texture);
                 continue;
             }
-            if (image.contains("rotation") && image.getDouble("rotation") != 0 || image.contains("alpha")
-                    || image.contains("click_action") || image.getDouble("width") != image.getDouble("height")) {
+            if (image.contains("rotation") && image.getDoubleOr("rotation", 0.0) != 0 || image.contains("alpha")
+                    || image.contains("click_action") || image.getDoubleOr("width", 0.0) != image.getDoubleOr("height", 0.0)) {
                 warn(id, "image_appearance", texture);
             }
-            markers.add(new QuestBook.Marker(QuestBook.MarkerKind.IMAGE, texture, coordinate(image.getDouble("x")),
-                    coordinate(image.getDouble("y")), Math.clamp((int) Math.round(image.getDouble("width") * 32), 4, 256),
-                    image.contains("color") ? image.getInt("color") & 0xFFFFFF : 0xFFFFFF, image.getBoolean("position_locked")));
+            markers.add(new QuestBook.Marker(QuestBook.MarkerKind.IMAGE, texture, coordinate(image.getDoubleOr("x", 0.0)),
+                    coordinate(image.getDoubleOr("y", 0.0)), Math.clamp((int) Math.round(image.getDoubleOr("width", 0.0) * 32), 4, 256),
+                    image.contains("color") ? image.getIntOr("color", 0) & 0xFFFFFF : 0xFFFFFF, image.getBooleanOr("position_locked", false)));
         }
         if (markers.size() > 128) {
             warn(id, "marker_limit");
             markers.subList(128, markers.size()).clear();
         }
         var look = new QuestBook.ChapterLook(groupName, icon(source.get("icon"), ""),
-                chapterMembers.get(id).contains(focus) ? questId(focus) : "", QuestBook.MapStyle.DOTS, markers, groupStyle, source.getBoolean("always_invisible"));
+                chapterMembers.get(id).contains(focus) ? questId(focus) : "", QuestBook.MapStyle.DOTS, markers, groupStyle, source.getBooleanOr("always_invisible", false));
         var names = fieldTranslations("chapter", id, "title", 120);
         var subtitles = fieldTranslations("chapter", id, "chapter_subtitle", 32_768);
-        return new QuestBook.Chapter(chapterId(id), text(names, literal(source.get("title")), source.getString("filename")),
-                source.getInt("order_index"), look, new QuestBook.Texts(names, subtitles, ""));
+        return new QuestBook.Chapter(chapterId(id), text(names, literal(source.get("title")), source.getStringOr("filename", "")),
+                source.getIntOr("order_index", 0), look, new QuestBook.Texts(names, subtitles, ""));
     }
 
     private QuestBook.Quest quest(String chapterId, CompoundTag chapter, String id, CompoundTag source, java.util.Set<String> questIds) {
@@ -220,15 +220,15 @@ public final class FtbQuestImport {
         } else if (dependencies instanceof net.minecraft.nbt.ListTag list) {
             for (Tag value : list) dependency(id, canonical(value), questIds, requires);
         }
-        String requirement = source.getString("dependency_requirement");
+        String requirement = source.getStringOr("dependency_requirement", "");
         if (requirement.endsWith("_started")) warn(id, "started_dependency");
-        if (source.getBoolean("optional") || source.getBoolean("invisible") || source.getInt("invisible_until_tasks") > 0
-                || on(source, "hide_text_until_complete", chapter.getBoolean("hide_text_until_complete"))) {
+        if (source.getBooleanOr("optional", false) || source.getBooleanOr("invisible", false) || source.getIntOr("invisible_until_tasks", 0) > 0
+                || on(source, "hide_text_until_complete", chapter.getBooleanOr("hide_text_until_complete", false))) {
             warn(id, "quest_visibility");
         }
-        int threshold = source.getInt("min_required_dependencies");
+        int threshold = source.getIntOr("min_required_dependencies", 0);
         if (threshold <= 0 && requirement.startsWith("one_")) threshold = 1;
-        var reveal = on(source, "hide_details_until_startable", chapter.getBoolean("hide_quest_details_until_startable"))
+        var reveal = on(source, "hide_details_until_startable", chapter.getBooleanOr("hide_quest_details_until_startable", false))
                 ? QuestBook.Reveal.WHEN_UNLOCKED : QuestBook.Reveal.VISIBLE;
         var tasks = new ArrayList<QuestBook.Task>();
         for (var task : compounds(source, "tasks")) {
@@ -241,32 +241,32 @@ public final class FtbQuestImport {
         var rewards = rewards(id, source);
         var items = tasks.stream().anyMatch(FtbQuestImport::isItemTag) ? manualRewards(rewards.items()) : rewards.items();
         var nodeShape = java.util.Objects.requireNonNullElse(readShape(source, chapter), QuestBook.Shape.SQUARE);
-        double scale = source.contains("size") ? source.getDouble("size") : chapter.getDouble("default_quest_size");
-        boolean hidden = on(source, "hide_until_deps_complete", chapter.getBoolean("hide_quest_until_deps_complete"));
-        if (on(source, "hide_until_deps_visible", chapter.getBoolean("hide_quest_until_deps_visible"))) {
+        double scale = source.contains("size") ? source.getDoubleOr("size", 0.0) : chapter.getDoubleOr("default_quest_size", 0.0);
+        boolean hidden = on(source, "hide_until_deps_complete", chapter.getBooleanOr("hide_quest_until_deps_complete", false));
+        if (on(source, "hide_until_deps_visible", chapter.getBooleanOr("hide_quest_until_deps_visible", false))) {
             hidden = true;
             warn(id, "hide_until_visible");
         }
-        boolean repeating = on(source, "can_repeat", chapter.getBoolean("default_repeatable_quest"));
-        int repeat = repeating ? Math.clamp(source.getInt("repeat_cooldown"), 1, 604800) : 0;
-        var rules = new QuestBook.Rules(hidden, on(source, "require_sequential_tasks", chapter.getBoolean("require_sequential_tasks")),
+        boolean repeating = on(source, "can_repeat", chapter.getBooleanOr("default_repeatable_quest", false));
+        int repeat = repeating ? Math.clamp(source.getIntOr("repeat_cooldown", 0), 1, 604800) : 0;
+        var rules = new QuestBook.Rules(hidden, on(source, "require_sequential_tasks", chapter.getBooleanOr("require_sequential_tasks", false)),
                 Math.clamp(threshold, 0, requires.size()), rewards.mode(), false, nodeShape,
                 scale <= 0 ? 14 : Math.clamp((int) Math.round(scale * 14), 8, 32), repeat, rewards.exclude());
         var presentation = questText(id, source);
         return new QuestBook.Quest(questId(id), chapterId(chapterId), presentation.title(), presentation.description(),
-                presentation.icon(), coordinate(source.getDouble("x")), coordinate(source.getDouble("y")),
+                presentation.icon(), coordinate(source.getDoubleOr("x", 0.0)), coordinate(source.getDoubleOr("y", 0.0)),
                 List.copyOf(requires), tasks, items, rewards.xp(), rules, rewards.levels(), presentation.texts(),
                 presentation.automaticIcon(), 0, linkLines(source, chapter));
     }
 
     private static QuestBook.LinkLines linkLines(CompoundTag quest, CompoundTag chapter) {
         return new QuestBook.LinkLines(
-                on(quest, "hide_dependency_lines", chapter.getBoolean("default_hide_dependency_lines")),
+                on(quest, "hide_dependency_lines", chapter.getBooleanOr("default_hide_dependency_lines", false)),
                 on(quest, "hide_dependent_lines", false));
     }
 
     private QuestBook.Shape readShape(CompoundTag quest, CompoundTag chapter) {
-        String shape = first(quest.getString("shape"), chapter.getString("default_quest_shape"), defaults.getString("default_quest_shape"));
+        String shape = first(quest.getStringOr("shape", ""), chapter.getStringOr("default_quest_shape", ""), defaults.getStringOr("default_quest_shape", ""));
         return switch (shape) {
             case "square", "ssquare" -> QuestBook.Shape.SQUARE;
             case "rsquare" -> QuestBook.Shape.ROUNDED_SQUARE;
@@ -291,7 +291,7 @@ public final class FtbQuestImport {
     private QuestBook.Task task(String quest, CompoundTag source, QuestBook.Reveal reveal, int index) {
         String id = first(canonical(source.get("id")), "task_" + index);
         String kind = kind(source);
-        boolean optional = source.getBoolean("optional_task");
+        boolean optional = source.getBooleanOr("optional_task", false);
         boolean consume = false;
         String target = null;
         String components = "";
@@ -300,9 +300,9 @@ public final class FtbQuestImport {
             case "checkmark" -> QuestBook.TaskType.CHECK;
             case "item" -> {
                 boolean crafted = on(source, "only_from_crafting", false);
-                consume = !crafted && on(source, "consume_items", defaults.getBoolean("default_consume_items"));
+                consume = !crafted && on(source, "consume_items", defaults.getBooleanOr("default_consume_items", false));
                 target = item(source.get("item"));
-                count = positive(source.getLong("count"));
+                count = positive(source.getLongOr("count", 0L));
                 String tag = recoverTag(source, id);
                 if (!tag.isEmpty()) {
                     target = tag;
@@ -322,42 +322,42 @@ public final class FtbQuestImport {
                     consume = false;
                     yield crafted ? QuestBook.TaskType.CRAFT : QuestBook.TaskType.ITEM;
                 }
-                if (!source.getString("match_components").equals("none")) components = components(source.get("item"));
-                if (source.getString("match_components").equals("strict") && !components.isEmpty()) warn(quest, "strict_components");
-                if (source.getBoolean("task_screen_only")) warn(quest, "task_screen");
+                if (!source.getStringOr("match_components", "").equals("none")) components = components(source.get("item"));
+                if (source.getStringOr("match_components", "").equals("strict") && !components.isEmpty()) warn(quest, "strict_components");
+                if (source.getBooleanOr("task_screen_only", false)) warn(quest, "task_screen");
                 yield crafted ? QuestBook.TaskType.CRAFT : QuestBook.TaskType.ITEM;
             }
             case "kill" -> {
-                target = source.getString("entityTypeTag").isBlank() ? source.getString("entity") : "#" + source.getString("entityTypeTag");
-                count = positive(source.getLong("value"));
-                if (!source.getString("nbt_filter").isBlank() || !source.getString("custom_name").isBlank()) warn(quest, "mob_filters");
+                target = source.getStringOr("entityTypeTag", "").isBlank() ? source.getStringOr("entity", "") : "#" + source.getStringOr("entityTypeTag", "");
+                count = positive(source.getLongOr("value", 0L));
+                if (!source.getStringOr("nbt_filter", "").isBlank() || !source.getStringOr("custom_name", "").isBlank()) warn(quest, "mob_filters");
                 yield QuestBook.TaskType.KILL;
             }
             case "advancement" -> {
-                target = source.getString("advancement");
-                if (!source.getString("criterion").isBlank()) target += "#" + source.getString("criterion");
+                target = source.getStringOr("advancement", "");
+                if (!source.getStringOr("criterion", "").isBlank()) target += "#" + source.getStringOr("criterion", "");
                 yield QuestBook.TaskType.ADVANCEMENT;
             }
             case "biome", "structure", "dimension" -> {
-                target = source.getString(kind);
+                target = source.getStringOr(kind, "");
                 yield QuestBook.TaskType.valueOf(kind.toUpperCase(Locale.ROOT));
             }
             case "location" -> {
-                int[] position = source.getIntArray("position");
-                int[] size = source.getIntArray("size");
-                if (position.length == 3 && size.length == 3) target = (source.getBoolean("ignore_dimension") ? "*" : source.getString("dimension"))
+                int[] position = source.getIntArray("position").orElseGet(() -> new int[0]);
+                int[] size = source.getIntArray("size").orElseGet(() -> new int[0]);
+                if (position.length == 3 && size.length == 3) target = (source.getBooleanOr("ignore_dimension", false) ? "*" : source.getStringOr("dimension", ""))
                         + "@" + position[0] + "," + position[1] + "," + position[2] + "," + size[0] + "," + size[1] + "," + size[2];
                 yield QuestBook.TaskType.BOX;
             }
             case "stat" -> {
-                target = source.getString("stat");
-                count = positive(source.getLong("value"));
+                target = source.getStringOr("stat", "");
+                count = positive(source.getLongOr("value", 0L));
                 yield QuestBook.TaskType.STAT;
             }
             case "xp" -> {
                 consume = true;
-                count = positive(source.getLong("value"));
-                yield source.getBoolean("points") ? QuestBook.TaskType.XP : QuestBook.TaskType.LEVEL;
+                count = positive(source.getLongOr("value", 0L));
+                yield source.getBooleanOr("points", false) ? QuestBook.TaskType.XP : QuestBook.TaskType.LEVEL;
             }
             default -> null;
         };
@@ -406,11 +406,11 @@ public final class FtbQuestImport {
 
     private static boolean isFilterItem(Tag item) {
         return item(item).equals("ftbfiltersystem:smart_filter") || item instanceof CompoundTag stack
-                && stack.getCompound("components").getString("ftbquests:missing_item").equals("ftbfiltersystem:smart_filter");
+                && stack.getCompoundOrEmpty("components").getStringOr("ftbquests:missing_item", "").equals("ftbfiltersystem:smart_filter");
     }
 
     private static String filter(CompoundTag task) {
-        return task.getCompound("item").getCompound("components").getString("ftbfiltersystem:filter");
+        return task.getCompoundOrEmpty("item").getCompoundOrEmpty("components").getStringOr("ftbfiltersystem:filter", "");
     }
 
     private List<QuestBook.RewardGroup> importRewardGroups(List<QuestBook.RewardGroup> existing) {
@@ -436,13 +436,13 @@ public final class FtbQuestImport {
                     warn(id, "reward_group_items_limit");
                     break;
                 }
-                if (!rewardKind(option).equals("item") || option.contains("weight") && !(option.getDouble("weight") > 0)) {
+                if (!rewardKind(option).equals("item") || option.contains("weight") && !(option.getDoubleOr("weight", 0.0) > 0)) {
                     warn(id, "reward_table_entry", rewardKind(option));
                     continue;
                 }
                 addReward(id, option, tableWeight(option), items, false);
             }
-            if (table.getDouble("empty_weight") > 0 || table.getInt("loot_size") > 1) warn(id, "reward_table_rolls");
+            if (table.getDoubleOr("empty_weight", 0.0) > 0 || table.getIntOr("loot_size", 0) > 1) warn(id, "reward_table_rolls");
             if (items.isEmpty()) {
                 warn(id, "reward_group_empty");
                 continue;
@@ -463,7 +463,7 @@ public final class FtbQuestImport {
     }
 
     private static int tableWeight(CompoundTag option) {
-        double weight = option.contains("weight") ? option.getDouble("weight") : 1;
+        double weight = option.contains("weight") ? option.getDoubleOr("weight", 0.0) : 1;
         return (int) Math.clamp(Math.round(weight * 100), 1, 10_000);
     }
 
@@ -482,13 +482,13 @@ public final class FtbQuestImport {
         boolean hasDirect = entries.stream().anyMatch(reward -> rewardKind(reward).equals("item"));
         long draws = entries.stream().filter(reward -> kind(reward).equals("choice") || kind(reward).equals("random")).count();
         for (var reward : entries) {
-            exclude |= reward.getBoolean("exclude_from_claim_all");
+            exclude |= reward.getBooleanOr("exclude_from_claim_all", false);
             switch (rewardKind(reward)) {
                 case "item" -> addReward(quest, reward, 1, items, true);
-                case "xp" -> xp = Math.clamp((long) xp + reward.getInt("xp"), 0, 10000);
-                case "xp_levels" -> levels = Math.clamp((long) levels + reward.getInt("xp_levels"), 0, 1000);
+                case "xp" -> xp = Math.clamp((long) xp + reward.getIntOr("xp", 0), 0, 10000);
+                case "xp_levels" -> levels = Math.clamp((long) levels + reward.getIntOr("xp_levels", 0), 0, 1000);
                 case "choice", "random", "all_table" -> {
-                    var table = reward.contains("table_data", Tag.TAG_COMPOUND) ? reward.getCompound("table_data")
+                    var table = reward.get("table_data") instanceof CompoundTag embedded ? embedded
                             : tables.get(canonical(reward.get("table_id")));
                     boolean all = kind(reward).equals("all_table");
                     if (table == null || !all && (hasDirect || draws != 1 || entries.stream().anyMatch(entry -> kind(entry).equals("all_table")))) {
@@ -498,14 +498,14 @@ public final class FtbQuestImport {
                     var tableRewards = compounds(table, "rewards");
                     int before = items.size();
                     for (var option : tableRewards) {
-                        if (rewardKind(option).equals("item") && (!kind(reward).equals("random") || !option.contains("weight") || option.getDouble("weight") > 0)) {
+                        if (rewardKind(option).equals("item") && (!kind(reward).equals("random") || !option.contains("weight") || option.getDoubleOr("weight", 0.0) > 0)) {
                             addReward(quest, option, all ? 1 : tableWeight(option), items, all);
                         } else {
                             warn(quest, "reward_table_entry", kind(option));
                         }
                     }
                     if (!all && items.size() > before) mode = kind(reward).equals("choice") ? QuestBook.RewardMode.CHOICE : QuestBook.RewardMode.WEIGHTED;
-                    if (table.getDouble("empty_weight") > 0 || table.getInt("loot_size") > 1) warn(quest, "reward_table_rolls");
+                    if (table.getDoubleOr("empty_weight", 0.0) > 0 || table.getIntOr("loot_size", 0) > 1) warn(quest, "reward_table_rolls");
                 }
                 default -> warn(quest, "unsupported_reward", kind(reward));
             }
@@ -515,15 +515,15 @@ public final class FtbQuestImport {
 
     private void addReward(String quest, CompoundTag source, int weight, List<QuestBook.Reward> items, boolean canAuto) {
         Tag itemTag = source.get("item");
-        if (itemTag instanceof CompoundTag stack && stack.getString("id").equals("ftbquests:missing_item")) {
-            String original = stack.getCompound("components").getString("ftbquests:missing_item");
+        if (itemTag instanceof CompoundTag stack && stack.getStringOr("id", "").equals("ftbquests:missing_item")) {
+            String original = stack.getCompoundOrEmpty("components").getStringOr("ftbquests:missing_item", "");
             if (!QuestBook.validItem(original)) {
-                warn(quest, "missing_reward", first(original, stack.getString("id")));
+                warn(quest, "missing_reward", first(original, stack.getStringOr("id", "")));
                 return;
             }
             var restored = stack.copy();
             restored.putString("id", original);
-            restored.getCompound("components").remove("ftbquests:missing_item");
+            restored.getCompoundOrEmpty("components").remove("ftbquests:missing_item");
             itemTag = restored;
         }
         String item = item(itemTag);
@@ -531,13 +531,13 @@ public final class FtbQuestImport {
             warn(quest, "missing_reward", item);
             return;
         }
-        int count = source.getInt("count");
-        if (count <= 0 && itemTag instanceof CompoundTag stack) count = stack.getInt("count");
-        if (count > 2304 || source.getInt("random_bonus") > 0 || source.getBoolean("only_one")) {
+        int count = source.getIntOr("count", 0);
+        if (count <= 0 && itemTag instanceof CompoundTag stack) count = stack.getIntOr("count", 0);
+        if (count > 2304 || source.getIntOr("random_bonus", 0) > 0 || source.getBooleanOr("only_one", false)) {
             warn(quest, "reward_distribution", item);
         }
-        String auto = first(source.getString("auto"), defaults.getString("default_autoclaim_rewards"));
-        boolean automatic = canAuto && !defaults.getBoolean("suppress_all_autoclaiming")
+        String auto = first(source.getStringOr("auto", ""), defaults.getStringOr("default_autoclaim_rewards", ""));
+        boolean automatic = canAuto && !defaults.getBooleanOr("suppress_all_autoclaiming", false)
                 && (auto.equals("enabled") || auto.equals("invisible") || auto.equals("no_toast"));
         String components = components(itemTag);
         if (components.length() > 1024) {
@@ -602,7 +602,7 @@ public final class FtbQuestImport {
             if (!QuestBook.validLocale(locale)) continue;
             var fields = translations.computeIfAbsent(locale, key -> new LinkedHashMap<>());
             var data = read(path);
-            for (String key : data.getAllKeys()) {
+            for (String key : data.keySet()) {
                 String[] parts = key.toLowerCase(Locale.ROOT).split("\\.", 3);
                 if (parts.length == 3) {
                     String id = canonicalId(parts[1]);
@@ -622,7 +622,7 @@ public final class FtbQuestImport {
     }
 
     private String text(Map<String, String> variants, String inline, String fallback) {
-        String configured = defaults.getString("fallback_locale").toLowerCase(Locale.ROOT);
+        String configured = defaults.getStringOr("fallback_locale", "").toLowerCase(Locale.ROOT);
         return first(inline, variants.getOrDefault(configured, ""), variants.getOrDefault(preferredLocale, ""),
                 variants.getOrDefault("en_us", ""), variants.values().stream().findFirst().orElse(""), fallback);
     }
@@ -632,8 +632,8 @@ public final class FtbQuestImport {
     }
 
     private static String literal(Tag tag) {
-        if (tag instanceof net.minecraft.nbt.StringTag) return tag.getAsString();
-        if (tag instanceof net.minecraft.nbt.ListTag list) return String.join("\n", list.stream().map(Tag::getAsString).toList());
+        if (tag instanceof net.minecraft.nbt.StringTag value) return value.value();
+        if (tag instanceof net.minecraft.nbt.ListTag list) return String.join("\n", list.stream().map(FtbQuestImport::literal).toList());
         return "";
     }
 
@@ -676,7 +676,7 @@ public final class FtbQuestImport {
     }
 
     private static String canonical(Tag tag) {
-        if (tag instanceof NumericTag value) return Long.toHexString(value.getAsLong());
+        if (tag instanceof NumericTag value) return Long.toHexString(value.longValue());
         return canonicalId(literal(tag));
     }
 
@@ -687,7 +687,7 @@ public final class FtbQuestImport {
     }
 
     private static String item(Tag tag) {
-        return tag instanceof CompoundTag stack ? stack.getString("id") : literal(tag);
+        return tag instanceof CompoundTag stack ? stack.getStringOr("id", "") : literal(tag);
     }
 
     private static String icon(Tag tag, String fallback) {
@@ -697,26 +697,26 @@ public final class FtbQuestImport {
 
     private static String components(Tag tag) {
         if (!(tag instanceof CompoundTag stack)) return "";
-        var values = stack.getCompound("components");
+        var values = stack.getCompoundOrEmpty("components");
         if (values.isEmpty()) return "";
-        return "[" + String.join(",", values.getAllKeys().stream().sorted()
+        return "[" + String.join(",", values.keySet().stream().sorted()
                 .map(key -> key.startsWith("!") ? key : key + "=" + values.get(key)).toList()) + "]";
     }
 
     private static List<CompoundTag> compounds(CompoundTag parent, String key) {
-        return parent.getList(key, Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList();
+        return parent.getListOrEmpty(key).stream().filter(CompoundTag.class::isInstance).map(CompoundTag.class::cast).toList();
     }
 
     private static String kind(CompoundTag tag) {
-        String type = tag.getString("type");
+        String type = tag.getStringOr("type", "");
         return type.startsWith("ftbquests:") ? type.substring(10) : type;
     }
 
     private static boolean on(CompoundTag source, String key, boolean fallback) {
-        return switch (source.getString(key).toLowerCase(Locale.ROOT)) {
+        return switch (source.getStringOr(key, "").toLowerCase(Locale.ROOT)) {
             case "true", "enabled" -> true;
             case "false", "disabled" -> false;
-            default -> source.contains(key, Tag.TAG_ANY_NUMERIC) ? source.getBoolean(key) : fallback;
+            default -> source.getBooleanOr(key, fallback);
         };
     }
 

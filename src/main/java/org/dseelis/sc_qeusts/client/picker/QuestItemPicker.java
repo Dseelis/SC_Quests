@@ -56,11 +56,11 @@ public final class QuestItemPicker extends QuestUiScreen {
         showTags = allowTags && current.startsWith("#");
         items = BuiltInRegistries.ITEM.entrySet().stream()
                 .filter(entry -> entry.getValue() != Items.AIR)
-                .map(entry -> new Entry(entry.getKey().location().toString(), entry.getValue().getDefaultInstance()))
+                .map(entry -> new Entry(entry.getKey().identifier().toString(), entry.getValue().getDefaultInstance()))
                 .sorted(Comparator.comparing(Entry::name).thenComparing(Entry::id)).toList();
         tags = allowTags ? BuiltInRegistries.ITEM.getTags()
-                .filter(pair -> pair.getSecond().size() != 0)
-                .map(pair -> new Entry("#" + pair.getFirst().location(), pair.getSecond().get(0).value().getDefaultInstance()))
+                .filter(tag -> tag.size() != 0)
+                .map(tag -> new Entry("#" + tag.key().location(), tag.get(0).value().getDefaultInstance()))
                 .sorted(Comparator.comparing(Entry::id)).toList() : List.of();
     }
 

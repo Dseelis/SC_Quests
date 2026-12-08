@@ -1,7 +1,7 @@
 package org.dseelis.sc_qeusts.client.integration;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.dseelis.sc_qeusts.client.QuestClient;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
@@ -9,7 +9,7 @@ import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 
 public final class TerritoryOverlay {
-    public record Area(ResourceLocation dimension, int x, int z) {}
+    public record Area(Identifier dimension, int x, int z) {}
 
     public interface Display {
         Area visibleArea();
@@ -40,7 +40,7 @@ public final class TerritoryOverlay {
         ticks++;
         if (ticks % 10 != 0) return;
         Area area = overlay.visibleArea();
-        if (area == null || !area.dimension().equals(client.player.level().dimension().location())) {
+        if (area == null || !area.dimension().equals(client.player.level().dimension().identifier())) {
             clear();
             return;
         }

@@ -7,7 +7,9 @@ import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.server.QuestServer;
 import org.dseelis.sc_qeusts.server.QuestTerritory;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.neoforged.fml.config.ModConfig;
@@ -22,15 +24,22 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 
+import java.util.function.Supplier;
+
 @Mod(Sc_qeusts.MODID)
 public final class Sc_qeusts {
     public static final String MODID = "sc_qeusts";
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    private static final DeferredRegister<TicketType> TICKET_TYPES = DeferredRegister.create(Registries.TICKET_TYPE, MODID);
     public static final DeferredItem<QuestBookItem> QUEST_BOOK = ITEMS.registerItem("quest_book", QuestBookItem::new,
             new Item.Properties().stacksTo(1));
 
+    public static final Supplier<TicketType> TERRITORY_WARMUP = TICKET_TYPES.register(
+            "territory_warmup", () -> new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
+
     public Sc_qeusts(IEventBus modBus, ModContainer container) {
         ITEMS.register(modBus);
+        TICKET_TYPES.register(modBus);
         modBus.addListener(QuestNetwork::register);
         modBus.addListener(QuestTerritory::registerTickets);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
@@ -55,7 +64,7 @@ public final class Sc_qeusts {
         }
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
     }
 }

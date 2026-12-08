@@ -1,7 +1,7 @@
 {
   "sidebar_button.sc_qeusts.quests": "Quests",
   "sidebar_button.sc_qeusts.quests.tooltip": "Open the SC Quests journal",
-  "key.categories.sc_qeusts": "SC Quests",
+  "key.category.sc_qeusts.quests": "SC Quests",
   "key.sc_qeusts.open": "Open Quest Journal",
   "screen.sc_qeusts.quests": "Quests",
   "screen.sc_qeusts.close": "Close journal",

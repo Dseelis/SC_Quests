@@ -2,17 +2,19 @@ package org.dseelis.sc_qeusts.server;
 
 import org.dseelis.sc_qeusts.Sc_qeusts;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.UUID;
 
 final class QuestProgress extends SavedData {
-    private static final Factory<QuestProgress> FACTORY = new Factory<>(QuestProgress::new, QuestProgress::load);
+    private static final SavedDataType<QuestProgress> TYPE = new SavedDataType<>(Sc_qeusts.id("progress"),
+            QuestProgress::new, CompoundTag.CODEC.xmap(QuestProgress::load, QuestProgress::saveTag),
+            DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     private final CompoundTag players;
     final QuestTeams teams;
 
@@ -26,23 +28,23 @@ final class QuestProgress extends SavedData {
     }
 
     static QuestProgress get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, Sc_qeusts.MODID + "_progress");
+        return QuestSavedData.get(server, TYPE, "progress", QuestProgress::load);
     }
 
-    private static QuestProgress load(CompoundTag tag, HolderLookup.Provider registries) {
-        return new QuestProgress(tag.getCompound("players"), tag.getList("teams", Tag.TAG_COMPOUND));
+    private static QuestProgress load(CompoundTag tag) {
+        return new QuestProgress(tag.getCompoundOrEmpty("players"), tag.getListOrEmpty("teams"));
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag saveTag() {
+        var tag = new CompoundTag();
         tag.put("players", players.copy());
         tag.put("teams", teams.save());
         return tag;
     }
 
     CompoundTag read(UUID player, QuestTeams.Team team, String quest) {
-        CompoundTag scope = team == null ? players.getCompound(player.toString()) : team.progress;
-        return scope.getCompound(quest);
+        CompoundTag scope = team == null ? players.getCompoundOrEmpty(player.toString()) : team.progress;
+        return scope.getCompoundOrEmpty(quest);
     }
 
     CompoundTag edit(UUID player, QuestTeams.Team team, String quest) {
@@ -57,7 +59,7 @@ final class QuestProgress extends SavedData {
         state.remove("revealed");
         state.remove("complete");
         state.remove("completedAt");
-        if (state.getBoolean("repeated")) {
+        if (state.getBooleanOr("repeated", false)) {
             state.remove("cycleRewards");
             state.putBoolean("adminReset", true);
         } else if (team == null) {
@@ -74,7 +76,7 @@ final class QuestProgress extends SavedData {
 
     boolean firstJoin(UUID player) {
         var state = child(players, player.toString());
-        if (state.getBoolean("joined")) {
+        if (state.getBooleanOr("joined", false)) {
             return false;
         }
         state.putBoolean("joined", true);
@@ -84,21 +86,21 @@ final class QuestProgress extends SavedData {
 
     CompoundTag rewardData(UUID player, QuestTeams.Team team, String quest, boolean write) {
         CompoundTag scope = read(player, team, quest);
-        if (!scope.getBoolean("repeated")) {
+        if (!scope.getBooleanOr("repeated", false)) {
             return write ? edit(player, null, quest) : read(player, null, quest);
         }
         return write ? child(child(edit(player, team, quest), "cycleRewards"), player.toString())
-                : scope.getCompound("cycleRewards").getCompound(player.toString());
+                : scope.getCompoundOrEmpty("cycleRewards").getCompoundOrEmpty(player.toString());
     }
 
     boolean claimed(UUID player, QuestTeams.Team team, String quest) {
-        return rewardData(player, team, quest, false).getBoolean("claimed");
+        return rewardData(player, team, quest, false).getBooleanOr("claimed", false);
     }
 
     static CompoundTag child(CompoundTag parent, String key) {
-        if (!parent.contains(key, Tag.TAG_COMPOUND)) {
+        if (!(parent.get(key) instanceof CompoundTag)) {
             parent.put(key, new CompoundTag());
         }
-        return parent.getCompound(key);
+        return parent.getCompoundOrEmpty(key);
     }
 }

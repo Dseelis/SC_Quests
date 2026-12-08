@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -289,11 +289,11 @@ final class QuestEditorDetails extends QuestUiScreen {
             case STAT -> "minecraft:jump";
             case BIOME -> "minecraft:plains";
             case STRUCTURE -> "minecraft:village_plains";
-            case DIMENSION -> minecraft.player.level().dimension().location().toString();
+            case DIMENSION -> minecraft.player.level().dimension().identifier().toString();
             case AREA, BOX -> {
                 var player = minecraft.player;
                 var pos = player.blockPosition();
-                yield player.level().dimension().location() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + (type == QuestBook.TaskType.BOX ? ",16,16,16" : ",16");
+                yield player.level().dimension().identifier() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + (type == QuestBook.TaskType.BOX ? ",16,16,16" : ",16");
             }
             default -> "";
         };
@@ -315,9 +315,9 @@ final class QuestEditorDetails extends QuestUiScreen {
                 case ITEM -> QuestBook.validItemTarget(value);
                 case CRAFT -> QuestBook.validItemTarget(value);
                 case KILL -> QuestBook.isTag(value) ? QuestBook.validId(value.substring(1))
-                        : QuestBook.validId(value) && BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(value));
+                        : QuestBook.validId(value) && BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(value));
                 case ADVANCEMENT -> QuestBook.AdvancementGoal.parse(value) != null;
-                case STAT -> QuestBook.validId(value) && BuiltInRegistries.CUSTOM_STAT.containsKey(ResourceLocation.parse(value));
+                case STAT -> QuestBook.validId(value) && BuiltInRegistries.CUSTOM_STAT.containsKey(Identifier.parse(value));
                 case BIOME, STRUCTURE, DIMENSION -> QuestBook.validId(value);
                 case AREA -> QuestBook.Area.parse(value) != null;
                 case BOX -> QuestBook.Box.parse(value) != null;

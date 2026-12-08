@@ -4,7 +4,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.dseelis.sc_qeusts.Sc_qeusts;
 
 import java.util.List;
@@ -31,12 +31,12 @@ public final class TerritoryNetwork {
                 ByteBufCodecs.VAR_INT, Limits::serverForce, Limits::new);
     }
 
-    public record Request(Action action, ResourceLocation dimension, int x, int z, String team) implements CustomPacketPayload {
+    public record Request(Action action, Identifier dimension, int x, int z, String team) implements CustomPacketPayload {
         static final Type<Request> TYPE = new Type<>(Sc_qeusts.id("territory_request"));
         static final StreamCodec<ByteBuf, Request> CODEC = StreamCodec.composite(
                 ByteBufCodecs.idMapper(index -> index >= 0 && index < Action.values().length ? Action.values()[index] : Action.VIEW,
                         Action::ordinal), Request::action,
-                ResourceLocation.STREAM_CODEC, Request::dimension,
+                Identifier.STREAM_CODEC, Request::dimension,
                 ByteBufCodecs.VAR_INT, Request::x,
                 ByteBufCodecs.VAR_INT, Request::z,
                 ByteBufCodecs.stringUtf8(24), Request::team,
@@ -52,11 +52,11 @@ public final class TerritoryNetwork {
                 ByteBufCodecs.stringUtf8(24), Tile::team, ByteBufCodecs.BOOL, Tile::forced, Tile::new);
     }
 
-    public record View(ResourceLocation dimension, int x, int z, String team, boolean operator, boolean owner,
+    public record View(Identifier dimension, int x, int z, String team, boolean operator, boolean owner,
                        int claimed, int forced, Limits limits, boolean overlay, List<Tile> tiles) implements CustomPacketPayload {
         static final Type<View> TYPE = new Type<>(Sc_qeusts.id("territory_view"));
         static final StreamCodec<ByteBuf, View> CODEC = StreamCodec.of((buf, view) -> {
-            ResourceLocation.STREAM_CODEC.encode(buf, view.dimension);
+            Identifier.STREAM_CODEC.encode(buf, view.dimension);
             ByteBufCodecs.VAR_INT.encode(buf, view.x);
             ByteBufCodecs.VAR_INT.encode(buf, view.z);
             ByteBufCodecs.stringUtf8(24).encode(buf, view.team);
@@ -67,7 +67,7 @@ public final class TerritoryNetwork {
             Limits.CODEC.encode(buf, view.limits);
             ByteBufCodecs.BOOL.encode(buf, view.overlay);
             TILES.encode(buf, view.tiles);
-        }, buf -> new View(ResourceLocation.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+        }, buf -> new View(Identifier.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.stringUtf8(24).decode(buf),
                 ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), Limits.CODEC.decode(buf), ByteBufCodecs.BOOL.decode(buf), TILES.decode(buf)));

@@ -60,7 +60,7 @@ final class FtbSnbt {
             if (end < 0) throw error("unclosed_array");
             index = end + 1;
             try {
-                return TagParser.parseTag("{v:" + source.substring(start, index) + "}").get("v");
+                return TagParser.parseCompoundFully("{v:" + source.substring(start, index) + "}").get("v");
             } catch (CommandSyntaxException exception) {
                 throw error("invalid_array");
             }
@@ -86,7 +86,7 @@ final class FtbSnbt {
     private Tag scalar() {
         String text = token(false);
         try {
-            return TagParser.parseTag("{v:" + text + "}").get("v");
+            return TagParser.parseCompoundFully("{v:" + text + "}").get("v");
         } catch (CommandSyntaxException exception) {
             return StringTag.valueOf(text);
         }

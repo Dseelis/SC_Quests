@@ -10,6 +10,7 @@ import org.dseelis.sc_qeusts.quest.QuestCatalog;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.brigadier.StringReader;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.commands.arguments.item.ItemParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -18,8 +19,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
@@ -58,7 +60,7 @@ public final class QuestServer {
     private Map<QuestBook.Task, Predicate<ItemStack>> itemFilters = Map.of();
 
     private static QuestServer forPlayer(ServerPlayer player) {
-        MinecraftServer server = player.serverLevel().getServer();
+        MinecraftServer server = player.level().getServer();
         QuestServer state;
         synchronized (SERVERS) {
             state = SERVERS.computeIfAbsent(server, key -> new QuestServer());
@@ -153,12 +155,12 @@ public final class QuestServer {
     }
 
     public static boolean canEdit(ServerPlayer player) {
-        return player.hasPermissions(2) || player.serverLevel().getServer().isSingleplayerOwner(player.getGameProfile());
+        return player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || player.level().getServer().isSingleplayerOwner(new NameAndId(player.getGameProfile()));
     }
 
     public static void tick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0) {
-            MinecraftServer server = player.serverLevel().getServer();
+            MinecraftServer server = player.level().getServer();
             QuestTeams.Team team = QuestProgress.get(server).teams.team(player.getUUID());
             List<ServerPlayer> members = onlineMembers(player, team);
             if (members.getFirst() == player) {
@@ -184,8 +186,8 @@ public final class QuestServer {
 
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
-            if (progress.teams.refreshName(player.getUUID(), player.getGameProfile().getName())) {
+            QuestProgress progress = QuestProgress.get(player.level().getServer());
+            if (progress.teams.refreshName(player.getUUID(), player.getGameProfile().name())) {
                 progress.setDirty();
             }
             if (progress.firstJoin(player.getUUID()) && QuestSettings.GIVE_ON_FIRST_JOIN.get()) {
@@ -241,7 +243,7 @@ public final class QuestServer {
     }
 
     static boolean allowRequest(ServerPlayer player, boolean read) {
-        int tick = player.serverLevel().getServer().getTickCount();
+        int tick = player.level().getServer().getTickCount();
         return forPlayer(player).requestBudgets.computeIfAbsent(player.getUUID(), ignored -> new RequestBudget(tick))
                 .tryAcquire(tick, read);
     }
@@ -274,7 +276,7 @@ public final class QuestServer {
                 return;
             }
             case CLAIM_ALL -> {
-                QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
+                QuestProgress progress = QuestProgress.get(player.level().getServer());
                 QuestBook.View view = state.evaluate(player);
                 QuestTeams.Team team = progress.teams.team(id);
                 boolean changed = false;
@@ -296,7 +298,7 @@ public final class QuestServer {
         }
         QuestBook.View view = state.evaluate(player);
         QuestBook.Status status = view.status().get(quest.id());
-        QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
+        QuestProgress progress = QuestProgress.get(player.level().getServer());
         QuestTeams.Team team = progress.teams.team(id);
         boolean changed = switch (request.action()) {
             case CHECK, SUBMIT_ITEM -> {
@@ -342,7 +344,7 @@ public final class QuestServer {
         if (affected.isEmpty()) {
             return;
         }
-        var progress = QuestProgress.get(player.serverLevel().getServer());
+        var progress = QuestProgress.get(player.level().getServer());
         UUID id = player.getUUID();
         var team = progress.teams.team(id);
         affected.forEach(quest -> progress.reset(id, team, quest.id()));
@@ -355,11 +357,11 @@ public final class QuestServer {
         if (quest == null) {
             return;
         }
-        var server = player.serverLevel().getServer();
+        var server = player.level().getServer();
         var progress = QuestProgress.get(server);
         UUID id = player.getUUID();
         var team = progress.teams.team(id);
-        if (progress.read(id, team, target).getBoolean("complete")) {
+        if (progress.read(id, team, target).getBooleanOr("complete", false)) {
             return;
         }
         markCompleted(progress.edit(id, team, target), server.overworld().getGameTime());
@@ -381,11 +383,11 @@ public final class QuestServer {
     }
 
     private void changeTeam(ServerPlayer player, QuestNetwork.Request request) {
-        MinecraftServer server = player.serverLevel().getServer();
+        MinecraftServer server = player.level().getServer();
         QuestProgress progress = QuestProgress.get(server);
         QuestTeams teams = progress.teams;
         UUID id = player.getUUID();
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String input = request.quest().strip();
         ServerPlayer target = request.action() == QuestNetwork.Action.TEAM_INVITE
                 ? server.getPlayerList().getPlayerByName(input) : null;
@@ -460,14 +462,14 @@ public final class QuestServer {
         Map<QuestBook.Task, Predicate<ItemStack>> filters;
         try {
             loaded = QuestBook.readEdit(json, state.book.pack());
-            filters = parseItemFilters(player.serverLevel().getServer(), loaded);
+            filters = parseItemFilters(player.level().getServer(), loaded);
             Map<String, QuestBook.Status> largest = new LinkedHashMap<>();
             for (QuestBook.Quest quest : loaded.quests()) {
                 Map<String, Integer> counts = new LinkedHashMap<>();
                 quest.tasks().forEach(task -> counts.put(task.id(), task.count()));
                 largest.put(quest.id(), new QuestBook.Status(false, false, false, counts, counts.keySet(), counts.keySet(), 0));
             }
-            var trial = new QuestBook.View(loaded, largest, QuestProgress.get(player.serverLevel().getServer()).teams.view(id), false, Long.MAX_VALUE);
+            var trial = new QuestBook.View(loaded, largest, QuestProgress.get(player.level().getServer()).teams.view(id), false, Long.MAX_VALUE);
             if (QuestBook.JSON.toJson(trial).getBytes(StandardCharsets.UTF_8).length > QuestNetwork.MAX_VIEW_SIZE) {
                 editNotice(player, "large", Component.empty());
                 return;
@@ -560,8 +562,8 @@ public final class QuestServer {
                 }
             }
             case ALL -> {
-                var delivered = progress.rewardData(id, team, quest.id(), false).getCompound("automaticItems");
-                items = items.stream().filter(reward -> !reward.autoClaim() || !delivered.getBoolean(reward.id())).toList();
+                var delivered = progress.rewardData(id, team, quest.id(), false).getCompoundOrEmpty("automaticItems");
+                items = items.stream().filter(reward -> !reward.autoClaim() || !delivered.getBooleanOr(reward.id(), false)).toList();
             }
         }
         progress.rewardData(id, team, quest.id(), true).putBoolean("claimed", true);
@@ -572,12 +574,12 @@ public final class QuestServer {
     private static void claimAutomaticItems(ServerPlayer player, QuestProgress progress, QuestTeams.Team team, QuestBook.Quest quest) {
         UUID id = player.getUUID();
         var data = progress.rewardData(id, team, quest.id(), false);
-        if (data.getBoolean("claimed")) {
+        if (data.getBooleanOr("claimed", false)) {
             return;
         }
-        var delivered = data.getCompound("automaticItems");
+        var delivered = data.getCompoundOrEmpty("automaticItems");
         var outstanding = quest.rewards().stream().filter(QuestBook.Reward::autoClaim)
-                .filter(reward -> !delivered.getBoolean(reward.id())).toList();
+                .filter(reward -> !delivered.getBooleanOr(reward.id(), false)).toList();
         if (outstanding.isEmpty()) {
             return;
         }
@@ -654,7 +656,7 @@ public final class QuestServer {
 
     private static boolean matchesItem(ItemStack item, String target) {
         if (QuestBook.isTag(target)) {
-            return item.is(net.minecraft.tags.ItemTags.create(ResourceLocation.parse(target.substring(1))));
+            return item.is(net.minecraft.tags.ItemTags.create(Identifier.parse(target.substring(1))));
         }
         return BuiltInRegistries.ITEM.getKey(item.getItem()).toString().equals(target);
     }
@@ -696,7 +698,7 @@ public final class QuestServer {
             return;
         }
         QuestBook.View view = evaluate(player);
-        QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
+        QuestProgress progress = QuestProgress.get(player.level().getServer());
         UUID id = player.getUUID();
         QuestTeams.Team team = progress.teams.team(id);
         for (QuestBook.Quest quest : book.quests()) {
@@ -720,12 +722,12 @@ public final class QuestServer {
 
     private static boolean matchesEvent(QuestBook.TaskType type, String target, String wanted) {
         if (type == QuestBook.TaskType.CRAFT && QuestBook.isTag(wanted)) {
-            return QuestBook.itemTag(wanted).map(tag -> BuiltInRegistries.ITEM.getHolder(ResourceLocation.parse(target))
+            return QuestBook.itemTag(wanted).map(tag -> BuiltInRegistries.ITEM.get(Identifier.parse(target))
                     .filter(tag::contains).isPresent()).orElse(false);
         }
         if (type == QuestBook.TaskType.KILL && QuestBook.isTag(wanted)) {
-            return BuiltInRegistries.ENTITY_TYPE.getHolder(ResourceLocation.parse(target))
-                    .map(holder -> holder.is(TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(wanted.substring(1)))))
+            return BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(target))
+                    .map(holder -> holder.is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(wanted.substring(1)))))
                     .orElse(false);
         }
         return target.equals(wanted);
@@ -735,7 +737,7 @@ public final class QuestServer {
         if (team == null) {
             return List.of(player);
         }
-        var players = player.serverLevel().getServer().getPlayerList();
+        var players = player.level().getServer().getPlayerList();
         UUID playerId = player.getUUID();
         return team.members.keySet().stream()
                 .map(id -> id.equals(playerId) ? player : players.getPlayer(id))
@@ -743,7 +745,7 @@ public final class QuestServer {
     }
 
     private QuestBook.View evaluate(ServerPlayer player) {
-        var progress = QuestProgress.get(player.serverLevel().getServer());
+        var progress = QuestProgress.get(player.level().getServer());
         return evaluate(player, onlineMembers(player, progress.teams.team(player.getUUID())));
     }
 
@@ -752,7 +754,7 @@ public final class QuestServer {
     }
 
     private QuestBook.View evaluate(ServerPlayer player, List<ServerPlayer> members, boolean notify) {
-        MinecraftServer server = player.serverLevel().getServer();
+        MinecraftServer server = player.level().getServer();
         QuestProgress progress = QuestProgress.get(server);
         UUID id = player.getUUID();
         QuestTeams.Team team = progress.teams.team(id);
@@ -775,20 +777,20 @@ public final class QuestServer {
         }
         for (QuestBook.Quest quest : book.quests()) {
             CompoundTag saved = progress.read(id, team, quest.id());
-            boolean complete = saved.getBoolean("complete");
+            boolean complete = saved.getBooleanOr("complete", false);
             int threshold = quest.rules().minimumDependencies() == 0 ? quest.requires().size() : quest.rules().minimumDependencies();
-            boolean restart = saved.getBoolean("repeated") && !saved.getBoolean("adminReset");
+            boolean restart = saved.getBooleanOr("repeated", false) && !saved.getBooleanOr("adminReset", false);
             boolean unlocked = complete || restart
                     || quest.requires().stream().filter(completedBefore::contains).count() >= threshold;
-            CompoundTag savedCounts = saved.getCompound("counts");
-            CompoundTag savedReveals = saved.getCompound("revealed");
+            CompoundTag savedCounts = saved.getCompoundOrEmpty("counts");
+            CompoundTag savedReveals = saved.getCompoundOrEmpty("revealed");
             Map<String, Integer> counts = new LinkedHashMap<>();
             Set<String> concealed = new HashSet<>();
             Set<String> active = new HashSet<>();
             boolean precedingDone = true;
             for (QuestBook.Task task : quest.tasks()) {
-                int stored = savedCounts.getInt(task.id());
-                boolean revealed = savedReveals.getBoolean(task.id());
+                int stored = savedCounts.getIntOr(task.id(), 0);
+                boolean revealed = savedReveals.getBooleanOr(task.id(), false);
                 boolean canProgress = unlocked && (!quest.rules().sequential() || precedingDone)
                         && (task.reveal() != QuestBook.Reveal.AFTER_PREVIOUS || precedingDone || revealed);
                 if (task.reveal() == QuestBook.Reveal.AFTER_PREVIOUS && canProgress && !revealed) {
@@ -810,7 +812,7 @@ public final class QuestServer {
                         value = members.stream().mapToInt(member -> task.type() == QuestBook.TaskType.XP
                                 ? experiencePoints(member) : member.experienceLevel).max().orElse(0);
                     } else if (task.type() == QuestBook.TaskType.STAT) {
-                        var stat = net.minecraft.stats.Stats.CUSTOM.get(ResourceLocation.parse(task.target()));
+                        var stat = net.minecraft.stats.Stats.CUSTOM.get(Identifier.parse(task.target()));
                         value = members.stream().mapToInt(member -> member.getStats().getValue(stat)).max().orElse(0);
                     } else if (discovered(task, server, members)) {
                         value = 1;
@@ -873,7 +875,7 @@ public final class QuestServer {
         if (!state.contains("completedAt")) {
             return 0;
         }
-        long remaining = state.getLong("completedAt") + quest.rules().repeatSeconds() * 20L - server.overworld().getGameTime();
+        long remaining = state.getLongOr("completedAt", 0L) + quest.rules().repeatSeconds() * 20L - server.overworld().getGameTime();
         return (int) Math.max(0, (remaining + 19) / 20);
     }
 
@@ -889,23 +891,23 @@ public final class QuestServer {
                 });
             }
             case BIOME -> {
-                var key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(task.target()));
+                var key = ResourceKey.create(Registries.BIOME, Identifier.parse(task.target()));
                 yield members.stream().anyMatch(member -> member.level().getBiome(member.blockPosition()).is(key));
             }
             case STRUCTURE -> {
-                var key = ResourceKey.create(Registries.STRUCTURE, ResourceLocation.parse(task.target()));
-                yield members.stream().anyMatch(member -> member.serverLevel().structureManager()
+                var key = ResourceKey.create(Registries.STRUCTURE, Identifier.parse(task.target()));
+                yield members.stream().anyMatch(member -> member.level().structureManager()
                         .getStructureWithPieceAt(member.blockPosition(), holder -> holder.is(key)).isValid());
             }
             case DIMENSION -> members.stream().anyMatch(member ->
-                    member.level().dimension().location().toString().equals(task.target()));
+                    member.level().dimension().identifier().toString().equals(task.target()));
             case BOX -> {
                 var box = QuestBook.Box.parse(task.target());
-                yield members.stream().anyMatch(member -> box.contains(member.level().dimension().location(), member.blockPosition()));
+                yield members.stream().anyMatch(member -> box.contains(member.level().dimension().identifier(), member.blockPosition()));
             }
             case AREA -> {
                 var area = QuestBook.Area.parse(task.target());
-                yield members.stream().anyMatch(member -> member.level().dimension().location().equals(area.dimension())
+                yield members.stream().anyMatch(member -> member.level().dimension().identifier().equals(area.dimension())
                         && area.center().distSqr(member.blockPosition()) <= (double) area.radius() * area.radius());
             }
             default -> false;

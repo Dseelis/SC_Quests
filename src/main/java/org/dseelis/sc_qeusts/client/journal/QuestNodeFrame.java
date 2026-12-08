@@ -6,12 +6,12 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
 public final class QuestNodeFrame {
-    private static final Map<QuestBook.Shape, ResourceLocation> STEAM_TEXTURES = Map.of(
+    private static final Map<QuestBook.Shape, Identifier> STEAM_TEXTURES = Map.of(
             QuestBook.Shape.SQUARE, texture("square"),
             QuestBook.Shape.ROUNDED_SQUARE, texture("rsquare"),
             QuestBook.Shape.ROUND, texture("circle"),
@@ -76,7 +76,7 @@ public final class QuestNodeFrame {
         };
     }
 
-    private static ResourceLocation texture(String name) {
+    private static Identifier texture(String name) {
         return Sc_qeusts.id("textures/gui/quest_frames/" + name + ".png");
     }
 }

@@ -12,6 +12,7 @@ import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 import org.dseelis.sc_qeusts.server.QuestTeams;
 
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -20,7 +21,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
@@ -154,7 +155,7 @@ public final class QuestScreen extends QuestUiScreen {
 
     private boolean canOpenEditor() {
         return view != null && view.editable() && minecraft.player != null
-                && (minecraft.hasSingleplayerServer() || minecraft.player.hasPermissions(2));
+                && (minecraft.hasSingleplayerServer() || minecraft.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
     }
 
     private void updateButtons() {
@@ -687,7 +688,7 @@ public final class QuestScreen extends QuestUiScreen {
             case ITEM -> tr("task.item", tag ? Component.literal(task.target()) : QuestBook.stack(task.target()).getHoverName());
             case CRAFT -> tr("task.craft", tag ? Component.literal(task.target()) : QuestBook.stack(task.target()).getHoverName());
             case KILL -> tr("task.kill", QuestBook.isTag(task.target()) ? Component.literal(task.target())
-                    : BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(task.target())).getDescription());
+                    : BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(task.target())).getDescription());
             case ADVANCEMENT -> tr("task.advancement", advancementTitle(task.target()));
             case CHECK -> tr("task.check");
             case BIOME -> tr("task.biome", Component.translatable("biome." + task.target().replace(':', '.')));
