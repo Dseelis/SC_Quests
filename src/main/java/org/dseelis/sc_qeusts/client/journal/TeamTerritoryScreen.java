@@ -8,7 +8,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor.ABGR32;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -267,7 +266,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                     var block = chunk.getBlockState(cursor);
                     var color = block.getMapColor(minecraft.level, cursor);
                     colors[z * SAMPLES + column] = color == MapColor.NONE ? MAP.value()
-                            : argb(color.calculateRGBColor(MapColor.Brightness.NORMAL));
+                            : color.calculateARGBColor(MapColor.Brightness.NORMAL);
                 }
             }
             if (terrain.size() >= 1024) terrain.pollFirstEntry();
@@ -280,11 +279,6 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                         colors[z * SAMPLES + column]);
             }
         }
-    }
-
-    private static int argb(int nativeMapColor) {
-        return net.minecraft.util.FastColor.ARGB32.color(ABGR32.alpha(nativeMapColor),
-                ABGR32.red(nativeMapColor), ABGR32.green(nativeMapColor), ABGR32.blue(nativeMapColor));
     }
 
     private ChunkPos chunkAt(double x, double y) {

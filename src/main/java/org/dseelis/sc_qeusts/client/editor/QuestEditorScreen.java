@@ -90,7 +90,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         if (node != null) {
             var client = net.minecraft.client.Minecraft.getInstance();
             if (width == 0 && client.screen != null) {
-                init(client, client.screen.width, client.screen.height);
+                init(client.screen.width, client.screen.height);
             }
             if (!node.chapter.equals(chapter)) {
                 selectChapter(node.chapter);

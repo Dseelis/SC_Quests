@@ -10,6 +10,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -94,8 +95,8 @@ final class QuestTextEditor extends QuestUiScreen {
     private void token(char code, Component label, Component tooltip, int x, int y, int width) {
         addRenderableWidget(Button.builder(label, button -> {
             setFocused(input);
-            input.charTyped('&', 0);
-            input.charTyped(code, 0);
+            input.charTyped(new CharacterEvent('&'));
+            input.charTyped(new CharacterEvent(code));
         }).bounds(x, y, width, 16).tooltip(Tooltip.create(tooltip)).build(QuestButton::new));
     }
 

@@ -113,7 +113,7 @@ final class QuestFtbImportScreen extends QuestUiScreen {
             } catch (IOException | RuntimeException exception) {
                 throw new java.util.concurrent.CompletionException(exception);
             }
-        }, net.minecraft.Util.ioPool()).whenComplete((imported, failure) -> client.execute(() -> {
+        }, net.minecraft.util.Util.ioPool()).whenComplete((imported, failure) -> client.execute(() -> {
             if (client.screen != this) return;
             loading = false;
             if (failure == null) {
