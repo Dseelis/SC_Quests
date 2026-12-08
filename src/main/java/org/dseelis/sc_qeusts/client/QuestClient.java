@@ -40,7 +40,7 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public final class QuestClient {
@@ -98,7 +98,7 @@ public final class QuestClient {
 
     public static void send(QuestNetwork.Action action, String quest, String task) {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(new QuestNetwork.Request(action, quest, task));
+            ClientPacketDistributor.sendToServer(new QuestNetwork.Request(action, quest, task));
         }
     }
 

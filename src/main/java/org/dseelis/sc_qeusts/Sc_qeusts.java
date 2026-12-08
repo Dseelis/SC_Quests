@@ -11,7 +11,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -32,7 +31,7 @@ public final class Sc_qeusts {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     private static final DeferredRegister<TicketType> TICKET_TYPES = DeferredRegister.create(Registries.TICKET_TYPE, MODID);
     public static final DeferredItem<QuestBookItem> QUEST_BOOK = ITEMS.registerItem("quest_book", QuestBookItem::new,
-            new Item.Properties().stacksTo(1));
+            properties -> properties.stacksTo(1));
 
     public static final Supplier<TicketType> TERRITORY_WARMUP = TICKET_TYPES.register(
             "territory_warmup", () -> new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));

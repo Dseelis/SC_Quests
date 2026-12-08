@@ -22,7 +22,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.charset.StandardCharsets;
@@ -1090,7 +1090,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         waiting = 200;
         message = tr("saving");
         for (int i = 0; i < parts.size(); i++) {
-            PacketDistributor.sendToServer(new QuestNetwork.EditChunk(revision, i, parts.size(), parts.get(i)));
+            ClientPacketDistributor.sendToServer(new QuestNetwork.EditChunk(revision, i, parts.size(), parts.get(i)));
         }
     }
 

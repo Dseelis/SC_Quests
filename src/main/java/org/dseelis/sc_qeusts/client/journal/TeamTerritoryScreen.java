@@ -12,7 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
@@ -125,7 +125,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void send(Action action, int x, int z, String team) {
         if (dimension != null && minecraft.getConnection() != null) {
-            PacketDistributor.sendToServer(new Request(action, dimension, x, z, team));
+            ClientPacketDistributor.sendToServer(new Request(action, dimension, x, z, team));
         }
     }
 

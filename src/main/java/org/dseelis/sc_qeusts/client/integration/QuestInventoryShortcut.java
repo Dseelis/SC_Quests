@@ -94,7 +94,7 @@ public final class QuestInventoryShortcut {
     public static void click(ScreenEvent.MouseButtonPressed.Pre event) {
         IconButton button = findButton(event.getScreen());
         if (button != null && button.position(event.getScreen())
-                && button.mouseClicked(event.getMouseEvent(), event.isDoubleClick())) {
+                && button.mouseClicked(event.getMouseButtonEvent(), event.isDoubleClick())) {
             event.setCanceled(true);
         }
     }

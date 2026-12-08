@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
@@ -66,7 +66,7 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
 
     private void send(int permission, boolean value, boolean lock) {
         if (minecraft.getConnection() != null) {
-            PacketDistributor.sendToServer(new TerritoryNetwork.AccessRequest(team, permission, value, lock));
+            ClientPacketDistributor.sendToServer(new TerritoryNetwork.AccessRequest(team, permission, value, lock));
         }
     }
 
