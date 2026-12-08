@@ -1,0 +1,5 @@
+{
+  "icon": "sc_qeusts:item/quest_book",
+  "click": ["sc_qeusts:open_gui"],
+  "sort_index": 450
+}
