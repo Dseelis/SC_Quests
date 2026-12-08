@@ -6,7 +6,8 @@ import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -86,25 +87,27 @@ public final class QuestLinkPicker<T> extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, previous, left - 8, top, left + panel + 8, top + 76 + rows * 20, partialTick);
-        graphics.drawString(font, title, left, top + 12, ACCENT.value());
+        graphics.text(font, title, left, top + 12, ACCENT.value());
         for (int i = 0; i < rows && offset + i < matches.size(); i++) {
             int y = top + 52 + i * 20;
             boolean hover = mouseX >= left && mouseX < left + panel && mouseY >= y && mouseY < y + 18;
             graphics.fill(left, y, left + panel, y + 18, hover ? LIST_HOVER.value() : LIST_ROW.value());
-            graphics.drawString(font, QuestScreen.fitText(font, label.apply(matches.get(offset + i)), panel - 10),
+            graphics.text(font, QuestScreen.fitText(font, label.apply(matches.get(offset + i)), panel - 10),
                     left + 5, y + 5, TEXT.value());
         }
         if (matches.isEmpty()) {
-            graphics.drawCenteredString(font, empty, width / 2, top + 61, MUTED.value());
+            graphics.centeredText(font, empty, width / 2, top + 61, MUTED.value());
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0 && x >= left && x < left + panel && y >= top + 52 && y < top + 52 + rows * 20) {
             int index = offset + ((int) y - top - 52) / 20;
             if (index < matches.size()) {
@@ -113,7 +116,7 @@ public final class QuestLinkPicker<T> extends QuestUiScreen {
                 return true;
             }
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override

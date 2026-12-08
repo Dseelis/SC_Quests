@@ -3,7 +3,7 @@ package org.dseelis.sc_qeusts.client.ui;
 import org.dseelis.sc_qeusts.client.journal.QuestScreen;
 
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -34,15 +34,15 @@ public final class QuestConfirmScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawBackground(graphics);
         int left = (width - panel) / 2;
         int top = height / 2 - 48;
         graphics.fill(left - 6, top, left + panel + 6, height / 2 + 73, PANEL.value());
-        graphics.renderOutline(left - 6, top, panel + 12, 121, BORDER.value());
-        graphics.drawCenteredString(font, QuestScreen.fitText(font, title, panel), width / 2, top + 10, ACCENT.value());
-        graphics.drawWordWrap(font, message, left + 4, top + 31, panel - 8, TEXT.value());
-        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.outline(left - 6, top, panel + 12, 121, BORDER.value());
+        graphics.centeredText(font, QuestScreen.fitText(font, title, panel), width / 2, top + 10, ACCENT.value());
+        graphics.textWithWordWrap(font, message, left + 4, top + 31, panel - 8, TEXT.value());
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

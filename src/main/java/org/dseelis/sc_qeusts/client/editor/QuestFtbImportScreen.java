@@ -10,7 +10,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.integration.ftb.FtbQuestImport;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -154,29 +154,29 @@ final class QuestFtbImportScreen extends QuestUiScreen {
     private int rows() { return Math.max(1, (height - 139) / 14); }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawBackground(graphics);
-        graphics.drawString(font, title, left, 12, ACCENT.value());
+        graphics.text(font, title, left, 12, ACCENT.value());
         if (result != null) {
-            graphics.drawString(font, QuestScreen.fitText(font, summary(), panel), left, 77, ACCENT.value());
+            graphics.text(font, QuestScreen.fitText(font, summary(), panel), left, 77, ACCENT.value());
             if (result.refreshedChapters() > 0 || result.refreshedQuests() > 0) {
-                graphics.drawString(font, QuestScreen.fitText(font, refreshed(), panel), left, 89, MUTED.value());
+                graphics.text(font, QuestScreen.fitText(font, refreshed(), panel), left, 89, MUTED.value());
             }
             List<Component> report = result.warnings();
             for (int row = 0; row < rows() && offset + row < report.size(); row++) {
                 int y = 104 + row * 14;
                 graphics.fill(left, y, left + panel, y + 13, MENU.value());
                 Component line = report.get(offset + row);
-                graphics.drawString(font, QuestScreen.fitText(font, line, panel - 10), left + 5, y + 3, TEXT.value());
+                graphics.text(font, QuestScreen.fitText(font, line, panel - 10), left + 5, y + 3, TEXT.value());
                 if (mouseX >= left && mouseX < left + panel && mouseY >= y && mouseY < y + 13) {
-                    graphics.renderTooltip(font, font.split(line, panel), mouseX, mouseY);
+                    graphics.setTooltipForNextFrame(font, font.split(line, panel), mouseX, mouseY);
                 }
             }
         } else {
             Component status = error != null ? error : tr(loading ? "ftb_loading" : "ftb_path_help");
-            graphics.drawWordWrap(font, status, left, 78, panel, error == null ? MUTED.value() : ERROR.value());
+            graphics.textWithWordWrap(font, status, left, 78, panel, error == null ? MUTED.value() : ERROR.value());
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

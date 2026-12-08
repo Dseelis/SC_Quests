@@ -5,7 +5,7 @@ import org.dseelis.sc_qeusts.client.QuestClient;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 import java.util.Map;
@@ -20,15 +20,13 @@ public final class QuestNodeFrame {
 
     private QuestNodeFrame() {}
 
-    public static void draw(GuiGraphics graphics, int x, int y, int radius, QuestBook.Shape shape,
+    public static void draw(GuiGraphicsExtractor graphics, int x, int y, int radius, QuestBook.Shape shape,
                      QuestBook.FrameStyle style, int outline, int fill, boolean locked) {
         boolean textured = style == QuestBook.FrameStyle.STEAM_CORE
                 || style == QuestBook.FrameStyle.THEME && QuestClient.THEME.preset.get().canonical() == QuestTheme.Preset.GRUVEBOX;
         if (textured) {
-            if (locked) graphics.setColor(0.65f, 0.65f, 0.65f, 1);
             boolean drawn = QuestTheme.drawTexture(graphics, STEAM_TEXTURES.get(shape),
-                    x - radius, y - radius, 2 * radius + 1);
-            if (locked) graphics.setColor(1, 1, 1, 1);
+                    x - radius, y - radius, 2 * radius + 1, locked ? 0xFFA6A6A6 : 0xFFFFFFFF);
             if (drawn) return;
         }
         if (shape == QuestBook.Shape.SQUARE) {
@@ -46,7 +44,7 @@ public final class QuestNodeFrame {
         }
     }
 
-    public static void highlight(GuiGraphics graphics, int x, int y, int radius, int color) {
+    public static void highlight(GuiGraphicsExtractor graphics, int x, int y, int radius, int color) {
         int minX = x - radius - 2;
         int minY = y - radius - 2;
         int maxX = x + radius + 2;

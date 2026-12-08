@@ -3,7 +3,7 @@ package org.dseelis.sc_qeusts.client.ui;
 import org.dseelis.sc_qeusts.client.journal.QuestScreen;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -50,13 +50,16 @@ public final class QuestButton extends Button {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         boolean hover = isHoveredOrFocused();
         drawFrame(graphics, getX(), getY(), getWidth(), getHeight(), active, hover);
         int color = !active ? BUTTON_DISABLED_TEXT.value() : hover ? BUTTON_HOVER_TEXT.value() : BUTTON_TEXT.value();
         var font = Minecraft.getInstance().font;
         if (item.isEmpty() && (icon == null || !icon.isVisible())) {
-            renderString(graphics, font, color);
+            int textX = getX() + (getWidth() - font.width(getMessage())) / 2;
+            graphics.enableScissor(getX() + 2, getY(), getRight() - 2, getBottom());
+            graphics.text(font, getMessage(), textX, getY() + (getHeight() - 8) / 2, color);
+            graphics.disableScissor();
             return;
         }
 
@@ -64,25 +67,21 @@ public final class QuestButton extends Button {
         int iconX = iconOnly ? getX() + (getWidth() - edge) / 2 : getX() + 3;
         int iconY = getY() + (getHeight() - edge) / 2;
         if (item.isEmpty()) {
-            if (iconTint != 0xFFFFFF) {
-                graphics.setColor((iconTint >> 16 & 255) / 255f, (iconTint >> 8 & 255) / 255f, (iconTint & 255) / 255f, 1);
-            }
-            icon.draw(graphics, iconX, iconY, edge);
-            if (iconTint != 0xFFFFFF) graphics.setColor(1, 1, 1, 1);
+            icon.draw(graphics, iconX, iconY, edge, 0xFF000000 | iconTint);
         } else {
-            graphics.renderItem(item, iconX, iconY);
+            graphics.item(item, iconX, iconY);
         }
         if (!iconOnly) {
             int left = iconX + edge + 3;
             int available = getRight() - left - 3;
             Component label = QuestScreen.fitText(font, getMessage(), available);
-            graphics.drawCenteredString(font, label, left + available / 2, getY() + (getHeight() - 8) / 2, color);
+            graphics.centeredText(font, label, left + available / 2, getY() + (getHeight() - 8) / 2, color);
         }
     }
 
-    public static void drawFrame(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean hover) {
+    public static void drawFrame(GuiGraphicsExtractor graphics, int x, int y, int width, int height, boolean active, boolean hover) {
         int fill = !active ? BUTTON_DISABLED.value() : hover ? BUTTON_HOVER.value() : BUTTON.value();
         graphics.fill(x, y, x + width, y + height, fill);
-        graphics.renderOutline(x, y, width, height, BUTTON_BORDER.value());
+        graphics.outline(x, y, width, height, BUTTON_BORDER.value());
     }
 }

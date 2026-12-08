@@ -9,10 +9,12 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.server.QuestTeams;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -146,16 +148,16 @@ public final class TeamScreen extends QuestUiScreen {
         String query = draft.strip().toLowerCase(Locale.ROOT);
         int limit = Mth.clamp((inviteField.getY() - listTop) / SUGGESTION_HEIGHT, 0, MAX_SUGGESTIONS);
         return connection.getListedOnlinePlayers().stream()
-                .filter(entry -> !entry.getProfile().getId().equals(minecraft.player.getUUID()))
-                .filter(entry -> team.members().stream().noneMatch(member -> member.name().equalsIgnoreCase(entry.getProfile().getName())))
+                .filter(entry -> !entry.getProfile().id().equals(minecraft.player.getUUID()))
+                .filter(entry -> team.members().stream().noneMatch(member -> member.name().equalsIgnoreCase(entry.getProfile().name())))
                 .filter(entry -> inviteMatch(entry, query) >= 0)
                 .sorted(Comparator.<PlayerInfo>comparingInt(entry -> inviteMatch(entry, query))
-                        .thenComparing(entry -> entry.getProfile().getName(), String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(entry -> entry.getProfile().name(), String.CASE_INSENSITIVE_ORDER))
                 .limit(limit).toList();
     }
 
     private static int inviteMatch(PlayerInfo entry, String query) {
-        String name = entry.getProfile().getName().toLowerCase(Locale.ROOT);
+        String name = entry.getProfile().name().toLowerCase(Locale.ROOT);
         int position = name.indexOf(query);
         return name.equals(query) ? 0 : position < 0 ? -1 : position + 1;
     }
@@ -165,13 +167,13 @@ public final class TeamScreen extends QuestUiScreen {
     }
 
     private void fillInvitation(PlayerInfo player) {
-        inviteField.setValue(player.getProfile().getName());
+        inviteField.setValue(player.getProfile().name());
         inviteField.moveCursorToEnd(false);
         setFocused(inviteField);
         suggestionsDismissed = true;
     }
 
-    private void drawSuggestions(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawSuggestions(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         var players = suggestions();
         if (players.isEmpty()) {
             return;
@@ -179,19 +181,17 @@ public final class TeamScreen extends QuestUiScreen {
         int x = inviteField.getX();
         int right = x + inviteField.getWidth();
         int top = suggestionTop(players.size());
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 300);
+        graphics.nextStratum();
         graphics.fill(x - 1, top - 1, right + 1, inviteField.getY() - 1, MENU_BORDER.value());
         for (int i = 0; i < players.size(); i++) {
             var player = players.get(i);
             int y = top + i * SUGGESTION_HEIGHT;
             boolean hover = mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + SUGGESTION_HEIGHT;
             graphics.fill(x, y, right, y + SUGGESTION_HEIGHT, hover || i == selectedSuggestion ? MENU_HOVER.value() : MENU.value());
-            PlayerFaceRenderer.draw(graphics, player.getSkin(), x + 4, y + 3, 12);
-            graphics.drawString(font, truncated(Component.literal(player.getProfile().getName()), right - x - 26),
+            PlayerFaceExtractor.extractRenderState(graphics, player.getSkin(), x + 4, y + 3, 12);
+            graphics.text(font, truncated(Component.literal(player.getProfile().name()), right - x - 26),
                     x + 21, y + 5, TEXT.value());
         }
-        graphics.pose().popPose();
     }
 
     public void update() {
@@ -209,39 +209,41 @@ public final class TeamScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, journal, left - 6, panelTop, right + 6, panelBottom, partialTick);
-        graphics.drawString(font, truncated(title, right - left - 132), left + 5, panelTop + 10, ACCENT.value());
+        graphics.text(font, truncated(title, right - left - 132), left + 5, panelTop + 10, ACCENT.value());
         graphics.fill(left, panelTop + 26, right, panelTop + 27, BORDER.value());
         graphics.fill(left, panelTop + 30, right, Math.max(listTop, listBottom), PANEL.value());
 
         if (team == null) {
-            graphics.drawString(font, tr("loading"), left + 5, panelTop + 40, MUTED.value());
+            graphics.text(font, tr("loading"), left + 5, panelTop + 40, MUTED.value());
         } else if (team.name() == null) {
-            graphics.drawString(font, tr("invitations"), left + 5, panelTop + 40, ACCENT.value());
+            graphics.text(font, tr("invitations"), left + 5, panelTop + 40, ACCENT.value());
             if (team.invitations().isEmpty()) {
-                graphics.drawString(font, tr("no_invitations"), left + 5, listTop + 4, MUTED.value());
+                graphics.text(font, tr("no_invitations"), left + 5, listTop + 4, MUTED.value());
             }
         } else {
-            graphics.drawString(font, truncated(tr("named", team.name()), right - left - 55), left + 5, panelTop + 40, ACCENT.value());
+            graphics.text(font, truncated(tr("named", team.name()), right - left - 55), left + 5, panelTop + 40, ACCENT.value());
             for (int index = offset; index < Math.min(offset + visibleRows, team.members().size()); index++) {
                 QuestTeams.Member member = team.members().get(index);
                 int y = listTop + (index - offset) * ROW_HEIGHT;
                 graphics.fill(left + 5, y, right - 5, y + 18, LIST_ROW.value());
                 Component name = member.owner() ? tr("owner", member.name()) : Component.literal(member.name());
-                graphics.drawString(font, name, left + 11, y + 5, TEXT.value());
+                graphics.text(font, name, left + 11, y + 5, TEXT.value());
             }
         }
         if (notice != null) {
-            graphics.drawString(font, truncated(notice, right - left - 10), left + 5, panelBottom - 11, MUTED.value());
+            graphics.text(font, truncated(notice, right - left - 10), left + 5, panelBottom - 11, MUTED.value());
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         drawSuggestions(graphics, mouseX, mouseY);
-        finishDialog(graphics, mouseX, mouseY);
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             var players = suggestions();
             if (!players.isEmpty()) {
@@ -255,11 +257,12 @@ public final class TeamScreen extends QuestUiScreen {
                 suggestionsDismissed = !inviteField.isMouseOver(x, y);
             }
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         var players = suggestions();
         if (!players.isEmpty()) {
             switch (keyCode) {
@@ -270,7 +273,7 @@ public final class TeamScreen extends QuestUiScreen {
                     return true;
                 }
                 case GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
-                    if (keyCode != GLFW.GLFW_KEY_TAB || !hasShiftDown()) {
+                    if (keyCode != GLFW.GLFW_KEY_TAB || !event.hasShiftDown()) {
                         fillInvitation(players.get(Mth.clamp(selectedSuggestion, 0, players.size() - 1)));
                         return true;
                     }
@@ -286,7 +289,7 @@ public final class TeamScreen extends QuestUiScreen {
             send(QuestNetwork.Action.TEAM_INVITE, draft.strip());
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

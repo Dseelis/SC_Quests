@@ -11,7 +11,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -119,19 +119,18 @@ final class QuestEditorFields extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, previous, left - 8, top, right + 8, bottom, partialTick);
-        graphics.drawString(font, title, left, top + 9, ACCENT.value());
+        graphics.text(font, title, left, top + 9, ACCENT.value());
         for (int i = 0; i < fields.size(); i++) {
             int maxWidth = spacing < 28 ? Math.min(112, (right - left) / 3) - 3 : right - left;
-            graphics.drawString(font, QuestScreen.fitText(font, tr(fields.get(i).key), maxWidth), left,
+            graphics.text(font, QuestScreen.fitText(font, tr(fields.get(i).key), maxWidth), left,
                     top + 27 + i * spacing + (spacing < 28 ? 4 : 0), MUTED.value());
         }
         if (error != null) {
-            graphics.drawString(font, QuestScreen.fitText(font, error, right - left), left, bottom - 37, ERROR.value());
+            graphics.text(font, QuestScreen.fitText(font, error, right - left), left, bottom - 37, ERROR.value());
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private Component layerLabel(int index) {

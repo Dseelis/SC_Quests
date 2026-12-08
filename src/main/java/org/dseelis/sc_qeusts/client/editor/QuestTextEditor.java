@@ -3,13 +3,12 @@ package org.dseelis.sc_qeusts.client.editor;
 import org.dseelis.sc_qeusts.client.journal.QuestScreen;
 import org.dseelis.sc_qeusts.client.picker.QuestLinkPicker;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
-import org.dseelis.sc_qeusts.client.ui.QuestMultilineEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestText;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -60,7 +59,9 @@ final class QuestTextEditor extends QuestUiScreen {
         int boxY = 84;
         int boxHeight = singleLine ? 25 : Math.max(26, (height - boxY - 58) * 2 / 3);
         previewY = boxY + boxHeight + 12;
-        input = new QuestMultilineEditBox(font, left, boxY, panel, boxHeight, title, title);
+        input = MultiLineEditBox.builder().setX(left).setY(boxY).setPlaceholder(title)
+                .setTextColor(INPUT_TEXT.value()).setCursorColor(INPUT_TEXT.value()).setShowBackground(false)
+                .build(font, panel, boxHeight, title);
         input.setCharacterLimit(singleLine ? 512 : 32_768);
         input.setValue(draft);
         input.setValueListener(value -> draft = value);
@@ -149,18 +150,20 @@ final class QuestTextEditor extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, previous, left - 8, 3, left + panel + 8, height - 4, partialTick);
-        graphics.drawString(font, QuestScreen.fitText(font, title, panel - 157), left, 12, ACCENT.value());
+        graphics.text(font, QuestScreen.fitText(font, title, panel - 157), left, 12, ACCENT.value());
         boolean fallback = !language.isEmpty() && draft.isBlank();
         Component preview = error == null ? tr(fallback ? "text_default_preview" : "preview") : error;
-        graphics.drawString(font, preview, left, previewY - 9, error == null ? MUTED.value() : ERROR.value());
+        graphics.text(font, preview, left, previewY - 9, error == null ? MUTED.value() : ERROR.value());
         int bottom = Math.max(previewY + 1, height - 28);
         graphics.enableScissor(left, previewY, left + panel, bottom);
-        graphics.drawWordWrap(font, QuestText.parse(fallback ? base : draft), left, previewY + 2, panel, TEXT.value());
+        graphics.textWithWordWrap(font, QuestText.parse(fallback ? base : draft), left, previewY + 2, panel, TEXT.value());
         graphics.disableScissor();
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        graphics.fill(input.getX(), input.getY(), input.getRight(), input.getBottom(), INPUT.value());
+        graphics.outline(input.getX(), input.getY(), input.getWidth(), input.getHeight(),
+                (input.isFocused() ? INPUT_FOCUS : INPUT_BORDER).value());
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

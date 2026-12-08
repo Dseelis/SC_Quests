@@ -7,7 +7,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.integration.ftb.QuestFtbFilters;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -244,11 +244,10 @@ final class QuestEditorDetails extends QuestUiScreen {
             }
 
             @Override
-            public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
                 drawDialog(graphics, returnTo, x - 8, top, x + panel + 8, top + 204, partialTick);
-                graphics.drawCenteredString(font, title, width / 2, top + 12, ACCENT.value());
-                super.render(graphics, mouseX, mouseY, partialTick);
-                finishDialog(graphics, mouseX, mouseY);
+                graphics.centeredText(font, title, width / 2, top + 12, ACCENT.value());
+                super.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
 
             @Override
@@ -475,15 +474,15 @@ final class QuestEditorDetails extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mx, int my, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mx, int my, float partialTick) {
         drawDialog(graphics, editor, left - 8, dialogTop, left + panel + 8, dialogTop + dialogHeight, partialTick);
         centered(graphics, QuestScreen.questTitle(node.id, node.title, node.texts), 12, panel, ACCENT.value());
         switch (section) {
             case RULES -> { }
             case GENERAL -> {
                 int y = dialogTop + 124;
-                graphics.renderItem(QuestScreen.iconStack(node.icon), left, y);
-                graphics.drawString(font, tr("quest_position_summary", node.icon, node.x, node.y), left + 23, y + 4, MUTED.value());
+                graphics.item(QuestScreen.iconStack(node.icon), left, y);
+                graphics.text(font, tr("quest_position_summary", node.icon, node.x, node.y), left + 23, y + 4, MUTED.value());
             }
             case TASKS -> {
                 if (!node.tasks.isEmpty()) {
@@ -519,13 +518,12 @@ final class QuestEditorDetails extends QuestUiScreen {
         if (message != null) {
             centered(graphics, message, dialogHeight - 40, panel, ERROR.value());
         }
-        super.render(graphics, mx, my, partialTick);
-        finishDialog(graphics, mx, my);
+        super.extractRenderState(graphics, mx, my, partialTick);
     }
 
-    private void centered(GuiGraphics graphics, Component text, int y, int limit, int color) {
+    private void centered(GuiGraphicsExtractor graphics, Component text, int y, int limit, int color) {
         Component label = QuestScreen.fitText(font, text, limit);
-        graphics.drawCenteredString(font, label, width / 2, dialogTop + y, color);
+        graphics.centeredText(font, label, width / 2, dialogTop + y, color);
     }
 
     private Button button(Component label, int x, int y, int width, Runnable action) {

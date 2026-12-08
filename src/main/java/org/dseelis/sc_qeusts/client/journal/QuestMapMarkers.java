@@ -5,7 +5,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -29,34 +29,26 @@ public final class QuestMapMarkers {
         return Math.max(4, (int) Math.ceil(lines * font.lineHeight * zoom / 2));
     }
 
-    public static void render(GuiGraphics graphics, Font font, QuestBook.Marker marker, QuestBook.Quest linked,
+    public static void render(GuiGraphicsExtractor graphics, Font font, QuestBook.Marker marker, QuestBook.Quest linked,
                        int x, int y, double zoom, int linkColor, boolean locked) {
         int radius = radius(marker, zoom);
         int tint = 0xFF000000 | marker.tint();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, switch (marker.layer()) {
-            case BEHIND -> 0;
-            case BETWEEN -> 60;
-            case FRONT -> 185;
-        });
         switch (marker.kind()) {
             case TEXT -> {
                 var lines = font.split(QuestText.parse(marker.value()), marker.size());
-                graphics.pose().pushPose();
-                graphics.pose().translate(x, y, 0);
-                graphics.pose().scale((float) zoom, (float) zoom, 1);
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(x, y);
+                graphics.pose().scale((float) zoom, (float) zoom);
                 int start = -(lines.size() * font.lineHeight) / 2;
                 for (int i = 0; i < lines.size(); i++) {
                     var line = lines.get(i);
-                    graphics.drawString(font, line, -font.width(line) / 2, start + i * font.lineHeight, tint, false);
+                    graphics.text(font, line, -font.width(line) / 2, start + i * font.lineHeight, tint, false);
                 }
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             }
             case IMAGE -> {
-                graphics.setColor((tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f, 1);
                 int size = radius * 2;
-                QuestTheme.drawFittedTexture(graphics, Identifier.parse(marker.value()), x - radius, y - radius, size);
-                graphics.setColor(1, 1, 1, 1);
+                QuestTheme.drawFittedTexture(graphics, Identifier.parse(marker.value()), x - radius, y - radius, size, tint);
             }
             case LINK -> {
                 if (linked != null) {
@@ -64,20 +56,19 @@ public final class QuestMapMarkers {
                             linkColor, locked ? QuestTheme.Color.NODE_LOCKED_BACKGROUND.value() : QuestTheme.Color.NODE_BACKGROUND.value(),
                             locked);
                     drawNodeIcon(graphics, linked.icon(), linked.iconSize(), x, y, radius, zoom);
-                    graphics.drawCenteredString(font, "↗", x + Math.max(9, radius) - 3, y - 7, tint);
+                    graphics.centeredText(font, "↗", x + Math.max(9, radius) - 3, y - 7, tint);
                 }
             }
         }
-        graphics.pose().popPose();
     }
 
-    public static void drawNodeIcon(GuiGraphics graphics, String icon, int iconSize, int x, int y, int radius, double zoom) {
+    public static void drawNodeIcon(GuiGraphicsExtractor graphics, String icon, int iconSize, int x, int y, int radius, double zoom) {
         int size = iconSize == 0 ? Mth.clamp(radius * 2 - 12, 8, 56) : Mth.clamp((int) Math.round(iconSize * zoom), 1, 96);
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0);
-        graphics.pose().scale(size / 16f, size / 16f, 1);
-        graphics.renderItem(QuestScreen.iconStack(icon), -8, -8);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(size / 16f, size / 16f);
+        graphics.item(QuestScreen.iconStack(icon), -8, -8);
+        graphics.pose().popMatrix();
     }
 
     public static final class NodeLabels {
@@ -95,7 +86,7 @@ public final class QuestMapMarkers {
             occupied.add(new ScreenRectangle(x - radius, y - radius, radius * 2 + 1, radius * 2 + 4));
         }
 
-        public void draw(GuiGraphics graphics, Font font, int percent) {
+        public void draw(GuiGraphicsExtractor graphics, Font font, int percent) {
             if (labels.isEmpty()) return;
             float scale = percent / 100f;
             int width = Math.max(12, (int) (Math.min(120, 55 * zoom) / scale));
@@ -114,14 +105,14 @@ public final class QuestMapMarkers {
 
                 graphics.fill(bounds.left(), bounds.top(), bounds.right(), bounds.bottom(),
                         QuestTheme.Color.NODE_LABEL_BACKGROUND.value());
-                graphics.pose().pushPose();
-                graphics.pose().translate(label.x(), label.y(), 0);
-                graphics.pose().scale(scale, scale, 1);
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(label.x(), label.y());
+                graphics.pose().scale(scale, scale);
                 for (int i = 0; i < visual.size(); i++) {
                     var line = visual.get(i);
-                    graphics.drawString(font, line, -font.width(line) / 2, i * font.lineHeight, label.color(), false);
+                    graphics.text(font, line, -font.width(line) / 2, i * font.lineHeight, label.color(), false);
                 }
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             }
         }
 

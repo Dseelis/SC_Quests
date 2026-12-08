@@ -5,7 +5,9 @@ import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -134,9 +136,9 @@ public final class QuestItemPicker extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawBackground(graphics);
-        graphics.drawString(font, title, left, 12, ACCENT.value());
+        graphics.text(font, title, left, 12, ACCENT.value());
         graphics.fill(left, TOP, left + panel, TOP + rows * SLOT, MAP.value());
         Entry hover = null;
         for (int cell = 0, first = offset * columns; cell < rows * columns && first + cell < matches.size(); cell++) {
@@ -146,18 +148,18 @@ public final class QuestItemPicker extends QuestUiScreen {
             boolean hit = mouseX >= x && mouseX < x + SLOT && mouseY >= y && mouseY < y + SLOT;
             int fill = hit ? LIST_HOVER.value() : entry.id.equals(current) ? PICKER_SELECTED.value() : LIST_ROW.value();
             graphics.fill(x, y, x + SLOT - 1, y + SLOT - 1, fill);
-            graphics.renderItem(entry.stack, x + 3, y + 3);
+            graphics.item(entry.stack, x + 3, y + 3);
             if (hit) {
                 hover = entry;
             }
         }
         if (matches.isEmpty()) {
-            graphics.drawCenteredString(font, tr("picker.empty"), width / 2, TOP + 8, MUTED.value());
+            graphics.centeredText(font, tr("picker.empty"), width / 2, TOP + 8, MUTED.value());
         }
-        graphics.drawString(font, tr("picker.results", matches.size()), left + 50, height - 19, MUTED.value());
-        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.text(font, tr("picker.results", matches.size()), left + 50, height - 19, MUTED.value());
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (hover != null) {
-            graphics.renderTooltip(font, List.of(hover.id.startsWith("#") ? Component.literal(hover.id) : hover.stack.getHoverName(),
+            graphics.setTooltipForNextFrame(font, List.of(hover.id.startsWith("#") ? Component.literal(hover.id) : hover.stack.getHoverName(),
                             Component.translatable(hover.id.startsWith("#") ? "screen.sc_qeusts.editor.picker.tag_example" : "screen.sc_qeusts.editor.picker.item_id",
                                     hover.id.startsWith("#") ? hover.stack.getHoverName() : hover.id)),
                     Optional.empty(), mouseX, mouseY);
@@ -165,7 +167,10 @@ public final class QuestItemPicker extends QuestUiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0 && x >= left && x < left + panel && y >= TOP && y < TOP + rows * SLOT) {
             int index = (offset + ((int) y - TOP) / SLOT) * columns + ((int) x - left) / SLOT;
             if (index < matches.size()) {
@@ -173,16 +178,17 @@ public final class QuestItemPicker extends QuestUiScreen {
             }
             return true;
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && matches.size() == 1) {
             select(matches.getFirst());
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void select(Entry entry) {

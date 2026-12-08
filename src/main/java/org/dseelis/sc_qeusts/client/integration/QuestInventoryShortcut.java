@@ -7,7 +7,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -94,7 +94,7 @@ public final class QuestInventoryShortcut {
     public static void click(ScreenEvent.MouseButtonPressed.Pre event) {
         IconButton button = findButton(event.getScreen());
         if (button != null && button.position(event.getScreen())
-                && button.mouseClicked(event.getMouseX(), event.getMouseY(), event.getButton())) {
+                && button.mouseClicked(event.getMouseEvent(), event.isDoubleClick())) {
             event.setCanceled(true);
         }
     }
@@ -139,16 +139,14 @@ public final class QuestInventoryShortcut {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             // Draw on the overlay layer after the inventory and its recipe viewers.
         }
 
-        void drawIcon(GuiGraphics graphics, int mouseX, int mouseY) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 380);
+        void drawIcon(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+            graphics.nextStratum();
             QuestButton.drawFrame(graphics, getX(), getY(), SIZE, SIZE, true, isMouseOver(mouseX, mouseY) || isFocused());
             QuestTheme.Icon.SHORTCUT.draw(graphics, getX() + 2, getY() + 2, 16);
-            graphics.pose().popPose();
         }
     }
 }

@@ -197,7 +197,7 @@ public final class QuestClient {
     public static void receive(QuestNetwork.Completed packet) {
         var title = QuestScreen.questTitle(packet.quest(), packet.title(), packet.titleItem());
         var icon = QuestScreen.iconStack(packet.icon());
-        Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, icon));
+        Minecraft.getInstance().getToastManager().addToast(new QuestCompletionToast(title, icon));
     }
 
     private static void renderTracker(RenderGuiEvent.Post event) {

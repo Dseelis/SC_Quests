@@ -6,7 +6,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -48,10 +48,10 @@ final class QuestRewardChoiceScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int x, int y, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float partialTick) {
         drawBackground(graphics);
-        graphics.drawCenteredString(font, title, width / 2, 13, ACCENT.value());
-        super.render(graphics, x, y, partialTick);
+        graphics.centeredText(font, title, width / 2, 13, ACCENT.value());
+        super.extractRenderState(graphics, x, y, partialTick);
     }
 
     @Override

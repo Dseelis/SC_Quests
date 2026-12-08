@@ -1,6 +1,7 @@
 package org.dseelis.sc_qeusts.client.journal;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -195,15 +196,15 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawBackground(graphics);
-        graphics.drawString(font, QuestScreen.fitText(font, title, Math.max(0, width - 245)), 8, 14, ACCENT.value());
+        graphics.text(font, QuestScreen.fitText(font, title, Math.max(0, width - 245)), 8, 14, ACCENT.value());
         Component summary = view == null ? tr("loading") : !view.limits().enabled() ? tr("result.claims_disabled")
                 : view.operator() ? tr("operator") : view.team().isEmpty() ? tr("no_team")
                 : view.limits().forceEnabled()
                         ? tr("summary", view.claimed(), view.limits().claims(), view.forced(), view.limits().force())
                         : tr("summary_force_off", view.claimed(), view.limits().claims());
-        graphics.drawString(font, QuestScreen.fitText(font, summary, width - 16), 8, 34, TEXT.value());
+        graphics.text(font, QuestScreen.fitText(font, summary, width - 16), 8, 34, TEXT.value());
         ChunkPos hovered = chunkAt(mouseX, mouseY);
         drawMap(graphics, hovered);
         ChunkPos inspected = hovered == null ? selected : hovered;
@@ -213,43 +214,41 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             hint = tile == null ? tr("coordinates", inspected.x(), inspected.z())
                     : tr(tile.forced() && view.limits().forceEnabled() ? "forced_tile" : "claimed_tile", inspected.x(), inspected.z(), tile.team());
         }
-        graphics.drawString(font, QuestScreen.fitText(font, feedback == null ? hint : feedback, width - 16),
+        graphics.text(font, QuestScreen.fitText(font, feedback == null ? hint : feedback, width - 16),
                 8, height - 61, feedback == null ? MUTED.value() : ACCENT.value());
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @SuppressWarnings("deprecation")
-    private void drawMap(GuiGraphics graphics, ChunkPos hovered) {
+    private void drawMap(GuiGraphicsExtractor graphics, ChunkPos hovered) {
         if (minecraft.level == null || minecraft.player == null) return;
         ChunkPos player = minecraft.player.chunkPosition();
-        graphics.drawManaged(() -> {
-            int half = cells / 2;
-            for (int row = 0; row < cells; row++) {
-                for (int column = 0; column < cells; column++) {
-                    var pos = new ChunkPos(centerX + column - half, centerZ + row - half);
-                    int x = mapLeft + column * cellSize;
-                    int y = mapTop + row * cellSize;
-                    paintTerrain(graphics, pos, x, y);
-                    Tile tile = claims.get(pos.pack());
-                    if (tile != null) {
-                        boolean own = tile.team().equals(view.team());
-                        graphics.fill(x, y, x + cellSize, y + cellSize, own ? 0x8050BCA4 : 0x80C36567);
-                        if (tile.forced() && view.limits().forceEnabled()) graphics.fill(x + 1, y + 1, x + 4, y + 4, 0xFFFFD26B);
-                    }
-                    graphics.renderOutline(x, y, cellSize, cellSize, 0x70354042);
-                    if (pos.equals(player)) {
-                        int mid = cellSize / 2;
-                        graphics.fill(x + mid - 1, y + mid - 1, x + mid + 2, y + mid + 2, 0xFFFFFFFF);
-                    }
-                    if (pos.equals(selected) || pos.equals(hovered)) {
-                        graphics.renderOutline(x, y, cellSize, cellSize, pos.equals(selected) ? NODE_SELECTED.value() : ACCENT.value());
-                    }
+        int half = cells / 2;
+        for (int row = 0; row < cells; row++) {
+            for (int column = 0; column < cells; column++) {
+                var pos = new ChunkPos(centerX + column - half, centerZ + row - half);
+                int x = mapLeft + column * cellSize;
+                int y = mapTop + row * cellSize;
+                paintTerrain(graphics, pos, x, y);
+                Tile tile = claims.get(pos.pack());
+                if (tile != null) {
+                    boolean own = tile.team().equals(view.team());
+                    graphics.fill(x, y, x + cellSize, y + cellSize, own ? 0x8050BCA4 : 0x80C36567);
+                    if (tile.forced() && view.limits().forceEnabled()) graphics.fill(x + 1, y + 1, x + 4, y + 4, 0xFFFFD26B);
+                }
+                graphics.outline(x, y, cellSize, cellSize, 0x70354042);
+                if (pos.equals(player)) {
+                    int mid = cellSize / 2;
+                    graphics.fill(x + mid - 1, y + mid - 1, x + mid + 2, y + mid + 2, 0xFFFFFFFF);
+                }
+                if (pos.equals(selected) || pos.equals(hovered)) {
+                    graphics.outline(x, y, cellSize, cellSize, pos.equals(selected) ? NODE_SELECTED.value() : ACCENT.value());
                 }
             }
-        });
+        }
     }
 
-    private void paintTerrain(GuiGraphics graphics, ChunkPos pos, int x, int y) {
+    private void paintTerrain(GuiGraphicsExtractor graphics, ChunkPos pos, int x, int y) {
         int[] colors = terrain.get(pos.pack());
         if (colors == null) {
             var chunk = minecraft.level.getChunkSource().getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false);
@@ -295,7 +294,10 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         ChunkPos clicked = chunkAt(x, y);
         if (clicked != null && button == 0) {
             selected = clicked;
@@ -309,12 +311,13 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             offsetY = 0;
             return true;
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (!panning || button == 0) return super.mouseDragged(x, y, button, dx, dy);
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        int button = event.button();
+        if (!panning || button == 0) return super.mouseDragged(event, dx, dy);
         offsetX -= dx;
         offsetY -= dy;
         int chunksX = (int) (offsetX / cellSize);
@@ -329,12 +332,13 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        int button = event.button();
         if (panning && button != 0) {
             panning = false;
             return true;
         }
-        return super.mouseReleased(x, y, button);
+        return super.mouseReleased(event);
     }
 
     @Override

@@ -75,7 +75,7 @@ public final class QuestViewerOverlay {
         int x = search.x;
         int y = search.y - size - 2;
         if (screen instanceof AbstractContainerScreen<?> container
-                && search.x - size - 2 >= container.getGuiLeft() + container.getXSize()) {
+                && search.x - size - 2 >= container.getLeftPos() + container.getImageWidth()) {
             x = search.x - size - 2;
             y = search.y + (search.height - size) / 2;
         } else if (y < 2) {

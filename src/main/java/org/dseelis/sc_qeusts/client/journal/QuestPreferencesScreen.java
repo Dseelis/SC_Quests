@@ -8,7 +8,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
@@ -71,11 +71,10 @@ final class QuestPreferencesScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, parent, left - 10, top, left + panel + 10, top + 131, partialTick);
-        graphics.drawString(font, title, left, top + 10, ACCENT.value());
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        graphics.text(font, title, left, top + 10, ACCENT.value());
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }

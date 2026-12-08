@@ -1,7 +1,7 @@
 package org.dseelis.sc_qeusts.client.ui;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -14,14 +14,14 @@ public final class QuestEditBox extends EditBox {
     }
 
     @Override
-    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(getX() - 4, getY(), getRight() + 4, getBottom(), INPUT.value());
-        graphics.renderOutline(getX() - 4, getY(), getWidth() + 8, getHeight(), (isFocused() ? INPUT_FOCUS : INPUT_BORDER).value());
+        graphics.outline(getX() - 4, getY(), getWidth() + 8, getHeight(), (isFocused() ? INPUT_FOCUS : INPUT_BORDER).value());
         setTextColor(INPUT_TEXT.value());
         setTextColorUneditable(MUTED.value());
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, (getHeight() - 8) / 2, 0);
-        super.renderWidget(graphics, mouseX, mouseY, partialTick);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0, (getHeight() - 8) / 2);
+        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.pose().popMatrix();
     }
 }

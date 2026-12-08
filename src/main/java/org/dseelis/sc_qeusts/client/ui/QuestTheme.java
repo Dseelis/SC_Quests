@@ -3,7 +3,8 @@ package org.dseelis.sc_qeusts.client.ui;
 import org.dseelis.sc_qeusts.client.QuestClient;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -149,18 +150,22 @@ public final class QuestTheme {
             return this == SEARCH || texture() != null;
         }
 
-        public void draw(GuiGraphics graphics, int x, int y, int edge) {
+        public void draw(GuiGraphicsExtractor graphics, int x, int y, int edge) {
+            draw(graphics, x, y, edge, 0xFFFFFFFF);
+        }
+
+        public void draw(GuiGraphicsExtractor graphics, int x, int y, int edge, int tint) {
             Identifier id = texture();
             if (id == null) {
                 if (this == SEARCH) {
                     int lens = Math.max(5, edge * 2 / 3);
                     int color = Color.BUTTON_TEXT.value();
-                    graphics.renderOutline(x, y, lens, lens, color);
+                    graphics.outline(x, y, lens, lens, color);
                     for (int i = lens - 1; i < edge; i++) graphics.fill(x + i, y + i, x + i + 1, y + i + 1, color);
                 }
                 return;
             }
-            drawFittedTexture(graphics, id, x, y, edge);
+            drawFittedTexture(graphics, id, x, y, edge, tint);
         }
     }
 
@@ -203,23 +208,27 @@ public final class QuestTheme {
         textureSizes.clear();
     }
 
-    public static void drawFittedTexture(GuiGraphics graphics, Identifier id, int x, int y, int edge) {
+    public static void drawFittedTexture(GuiGraphicsExtractor graphics, Identifier id, int x, int y, int edge) {
+        drawFittedTexture(graphics, id, x, y, edge, 0xFFFFFFFF);
+    }
+
+    public static void drawFittedTexture(GuiGraphicsExtractor graphics, Identifier id, int x, int y, int edge, int tint) {
         size(id).ifPresent(size -> {
             float scale = (float) edge / Math.max(size.width, size.height);
             int width = Math.max(1, Math.round(size.width * scale));
             int height = Math.max(1, Math.round(size.height * scale));
-            graphics.blit(id, x + (edge - width) / 2, y + (edge - height) / 2, width, height,
-                    0, 0, size.width, size.height, size.width, size.height);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, id, x + (edge - width) / 2, y + (edge - height) / 2,
+                    0, 0, width, height, size.width, size.height, size.width, size.height, tint);
         });
     }
 
-    public static boolean drawTexture(GuiGraphics graphics, Identifier texture, int x, int y, int edge) {
+    public static boolean drawTexture(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int edge, int tint) {
         var dimensions = size(texture).orElse(null);
         if (dimensions == null) {
             return false;
         }
-        graphics.blit(texture, x, y, edge, edge, 0, 0, dimensions.width, dimensions.height,
-                dimensions.width, dimensions.height);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, edge, edge,
+                dimensions.width, dimensions.height, dimensions.width, dimensions.height, tint);
         return true;
     }
 

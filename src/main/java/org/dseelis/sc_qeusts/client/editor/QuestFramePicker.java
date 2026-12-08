@@ -6,7 +6,8 @@ import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -81,26 +82,28 @@ final class QuestFramePicker extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, previous, left - 8, top, left + panel + 8, top + 162, partialTick);
-        graphics.drawString(font, title, left, top + 13, ACCENT.value());
+        graphics.text(font, title, left, top + 13, ACCENT.value());
         int tileWidth = panel / QuestBook.Shape.values().length;
         var icon = QuestScreen.iconStack(node.icon);
         for (var option : QuestBook.Shape.values()) {
             int x = left + option.ordinal() * tileWidth + (tileWidth - 4) / 2;
             int radius = Math.min(19, tileWidth / 2 - 4);
             QuestNodeFrame.draw(graphics, x, top + 78, radius, option, style, MUTED.value(), NODE_BACKGROUND.value(), false);
-            graphics.renderItem(icon, x - 8, top + 70);
+            graphics.item(icon, x - 8, top + 70);
             if (option == shape) {
                 QuestNodeFrame.highlight(graphics, x, top + 78, radius, NODE_SELECTED.value());
             }
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0 && y >= top + 55 && y < top + 104 && x >= left) {
             int tileWidth = panel / QuestBook.Shape.values().length;
             int index = ((int) x - left) / tileWidth;
@@ -110,7 +113,7 @@ final class QuestFramePicker extends QuestUiScreen {
                 return true;
             }
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override

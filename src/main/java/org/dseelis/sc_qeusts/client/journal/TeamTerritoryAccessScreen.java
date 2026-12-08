@@ -1,6 +1,6 @@
 package org.dseelis.sc_qeusts.client.journal;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -99,15 +99,14 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int x, int y, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float partialTick) {
         drawDialog(graphics, parent, left - 8, top, left + panel + 8, top + 134, partialTick);
-        graphics.drawString(font, QuestScreen.fitText(font, title, panel - 23), left, top + 9, ACCENT.value());
+        graphics.text(font, QuestScreen.fitText(font, title, panel - 23), left, top + 9, ACCENT.value());
         Component info = access == null ? tr("loading") : access.team().isEmpty() ? tr("result.no_team")
                 : tr("visitor_rules", access.team());
-        graphics.drawString(font, QuestScreen.fitText(font, info, panel), left, top + 27, MUTED.value());
-        if (feedback != null) graphics.drawString(font, QuestScreen.fitText(font, feedback, panel), left, top + 113, ACCENT.value());
-        super.render(graphics, x, y, partialTick);
-        finishDialog(graphics, x, y);
+        graphics.text(font, QuestScreen.fitText(font, info, panel), left, top + 27, MUTED.value());
+        if (feedback != null) graphics.text(font, QuestScreen.fitText(font, feedback, panel), left, top + 113, ACCENT.value());
+        super.extractRenderState(graphics, x, y, partialTick);
     }
 
     @Override

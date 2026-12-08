@@ -5,7 +5,8 @@ import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -85,9 +86,9 @@ public final class QuestTexturePicker extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int x, int y, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float partialTick) {
         drawDialog(graphics, parent, left - 8, top, left + columns * CELL + 8, gridTop() + rows * CELL + 31, partialTick);
-        graphics.drawString(font, title, left, top + 8, ACCENT.value());
+        graphics.text(font, title, left, top + 8, ACCENT.value());
         int hovered = index(x, y);
         for (int slot = 0; slot < columns * rows && offset * columns + slot < matches.size(); slot++) {
             int i = offset * columns + slot;
@@ -96,23 +97,25 @@ public final class QuestTexturePicker extends QuestUiScreen {
             graphics.fill(cx, cy, cx + CELL - 2, cy + CELL - 2, i == hovered ? MENU_HOVER.value() : MAP.value());
             QuestTheme.drawFittedTexture(graphics, matches.get(i), cx + 4, cy + 4, CELL - 10);
         }
-        if (matches.isEmpty()) graphics.drawString(font, tr("textures_empty"), left, gridTop() + 7, MUTED.value());
-        super.render(graphics, x, y, partialTick);
+        if (matches.isEmpty()) graphics.text(font, tr("textures_empty"), left, gridTop() + 7, MUTED.value());
+        super.extractRenderState(graphics, x, y, partialTick);
         if (hovered >= 0 && hovered < matches.size()) {
-            graphics.renderTooltip(font, Component.literal(matches.get(hovered).toString()), x, y);
+            graphics.setTooltipForNextFrame(font, Component.literal(matches.get(hovered).toString()), x, y);
         }
-        finishDialog(graphics, x, y);
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         int index = index(x, y);
         if (button == 0 && index >= 0 && index < matches.size()) {
             select.accept(matches.get(index).toString());
             onClose();
             return true;
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override

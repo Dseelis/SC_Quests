@@ -1,7 +1,8 @@
 package org.dseelis.sc_qeusts.client.editor;
 
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
@@ -42,30 +43,27 @@ final class QuestColorPicker extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawDialog(graphics, parent, cx - 81, cy - radius - 23, cx + 88, cy + radius + 35, partialTick);
-        graphics.drawString(font, title, cx - 72, cy - radius - 16, ACCENT.value());
-        graphics.drawManaged(() -> {
-            for (int y = -radius; y < radius; y += 3) {
-                for (int x = -radius; x < radius; x += 3) {
-                    double saturation = Math.hypot(x, y) / radius;
-                    if (saturation <= 1) graphics.fill(cx + x, cy + y, cx + x + 3, cy + y + 3,
-                            color(hue(x, y), (float) saturation, 1));
-                }
+        graphics.text(font, title, cx - 72, cy - radius - 16, ACCENT.value());
+        for (int y = -radius; y < radius; y += 3) {
+            for (int x = -radius; x < radius; x += 3) {
+                double saturation = Math.hypot(x, y) / radius;
+                if (saturation <= 1) graphics.fill(cx + x, cy + y, cx + x + 3, cy + y + 3,
+                        color(hue(x, y), (float) saturation, 1));
             }
-            for (int y = 0; y < radius * 2; y++) {
-                graphics.fill(cx + radius + 8, cy - radius + y, cx + radius + 20, cy - radius + y + 1,
-                        color(hsv[0], hsv[1], 1 - y / (float) (2 * radius)));
-            }
-        });
+        }
+        for (int y = 0; y < radius * 2; y++) {
+            graphics.fill(cx + radius + 8, cy - radius + y, cx + radius + 20, cy - radius + y + 1,
+                    color(hsv[0], hsv[1], 1 - y / (float) (2 * radius)));
+        }
         int x = cx + (int) Math.round(Math.cos(hsv[0] * Math.TAU) * hsv[1] * radius);
         int y = cy + (int) Math.round(Math.sin(hsv[0] * Math.TAU) * hsv[1] * radius);
-        graphics.renderOutline(x - 3, y - 3, 7, 7, 0xFFFFFFFF);
+        graphics.outline(x - 3, y - 3, 7, 7, 0xFFFFFFFF);
         int valueY = cy - radius + Math.round((1 - hsv[2]) * (2 * radius - 1));
-        graphics.renderOutline(cx + radius + 7, valueY - 1, 14, 3, 0xFFFFFFFF);
+        graphics.outline(cx + radius + 7, valueY - 1, 14, 3, 0xFFFFFFFF);
         graphics.fill(cx + 52, cy - radius - 17, cx + 72, cy - radius - 6, color(hsv[0], hsv[1], hsv[2]));
-        super.render(graphics, mouseX, mouseY, partialTick);
-        finishDialog(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private static int color(float hue, float saturation, float value) {
@@ -86,7 +84,10 @@ final class QuestColorPicker extends QuestUiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0) {
             if (Math.hypot(x - cx, y - cy) <= radius) dragging = 1;
             else if (x >= cx + radius + 7 && x <= cx + radius + 21 && Math.abs(y - cy) <= radius) dragging = 2;
@@ -95,25 +96,29 @@ final class QuestColorPicker extends QuestUiScreen {
                 return true;
             }
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0 && dragging != 0) {
             pick(x, y);
             return true;
         }
-        return super.mouseDragged(x, y, button, dx, dy);
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        int button = event.button();
         if (button == 0 && dragging != 0) {
             dragging = 0;
             return true;
         }
-        return super.mouseReleased(x, y, button);
+        return super.mouseReleased(event);
     }
 
     @Override

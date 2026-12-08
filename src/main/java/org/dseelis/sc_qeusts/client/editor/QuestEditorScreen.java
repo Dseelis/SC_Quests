@@ -15,7 +15,9 @@ import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 import org.dseelis.sc_qeusts.quest.QuestCatalog;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -172,27 +174,27 @@ public final class QuestEditorScreen extends QuestUiScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mx, int my, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mx, int my, float partialTick) {
         drawBackground(graphics);
-        graphics.drawString(font, title, 9, 13, ACCENT.value());
+        graphics.text(font, title, 9, 13, ACCENT.value());
         drawChapters(graphics, mx, my);
         drawMap(graphics);
         divider(graphics, sidebar - 1, TOP, height - 98,
                 resizingSidebar || Math.abs(mx - (sidebar - 1)) <= 3 && my >= TOP && my < height - 98);
         if (message != null) {
-            graphics.drawString(font, shortened(message, width - sidebar - 16), sidebar + 7, height - 41, ACCENT.value());
+            graphics.text(font, shortened(message, width - sidebar - 16), sidebar + 7, height - 41, ACCENT.value());
         } else {
-            graphics.drawString(font, shortened(tr("controls"), width - sidebar - 16), sidebar + 7, height - 41, MUTED.value());
+            graphics.text(font, shortened(tr("controls"), width - sidebar - 16), sidebar + 7, height - 41, MUTED.value());
         }
-        super.render(graphics, mx, my, partialTick);
+        super.extractRenderState(graphics, mx, my, partialTick);
         if (menu != null) {
             drawMenu(graphics, mx, my);
         }
     }
 
-    private void drawChapters(GuiGraphics graphics, int mx, int my) {
+    private void drawChapters(GuiGraphicsExtractor graphics, int mx, int my) {
         graphics.fill(8, TOP, sidebar - 6, height - 98, PANEL.value());
-        graphics.drawString(font, tr("chapters"), 13, TOP + 5, MUTED.value());
+        graphics.text(font, tr("chapters"), 13, TOP + 5, MUTED.value());
         var rows = QuestChapterRows.build(draft.chapters.values(), collapsedGroups);
         chapterOffset = Math.min(chapterOffset, Math.max(0, rows.size() - chapterRows()));
         for (int slot = 0; slot < chapterRows() && chapterOffset + slot < rows.size(); slot++) {
@@ -205,17 +207,17 @@ public final class QuestEditorScreen extends QuestUiScreen {
             graphics.fill(10, y, sidebar - 8, y + 18, color);
             int x = 14;
             if (!row.icon().isEmpty()) {
-                graphics.renderItem(QuestScreen.iconStack(row.icon()), x, y + 1);
+                graphics.item(QuestScreen.iconStack(row.icon()), x, y + 1);
                 x += 17;
             }
             Component label = entry == null ? Component.literal(collapsedGroups.contains(row.group()) ? "› " : "⌄ ")
                     .append(QuestText.parse(row.texts().title(QuestScreen.language(), row.group()))) : QuestScreen.chapterTitle(entry);
             if (entry != null && entry.look().hidden()) label = Component.literal("⊘ ").append(label);
-            graphics.drawString(font, shortened(label, sidebar - x - 10), x, y + 5, entry == null ? ACCENT.value() : TEXT.value());
+            graphics.text(font, shortened(label, sidebar - x - 10), x, y + 5, entry == null ? ACCENT.value() : TEXT.value());
         }
     }
 
-    private void drawMap(GuiGraphics graphics) {
+    private void drawMap(GuiGraphicsExtractor graphics) {
         int left = sidebar + 3;
         int bottom = height - 46;
         graphics.fill(left, TOP, width - 8, bottom, MAP.value());
@@ -243,7 +245,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                 }
             }
         }
-        var labels = new QuestMapMarkers.NodeLabels(zoom);
+        graphics.nextStratum();
         for (QuestDraft.Node node : nodes) {
             int x = mapX(node.x);
             int y = mapY(node.y);
@@ -253,6 +255,20 @@ public final class QuestEditorScreen extends QuestUiScreen {
             int radius = Mth.clamp((int)(node.rules.nodeSize() * zoom), 8, 40);
             QuestNodeFrame.draw(graphics, x, y, radius, node.rules.shape(), node.rules.frameStyle(),
                     MUTED.value(), NODE_BACKGROUND.value(), false);
+        }
+        if (entry != null) {
+            graphics.nextStratum();
+            drawMarkers(graphics, entry, QuestBook.MarkerLayer.BETWEEN);
+        }
+        graphics.nextStratum();
+        var labels = new QuestMapMarkers.NodeLabels(zoom);
+        for (QuestDraft.Node node : nodes) {
+            int x = mapX(node.x);
+            int y = mapY(node.y);
+            if (x < left - 45 || x > width + 45 || y < TOP - 20 || y > bottom + 20) {
+                continue;
+            }
+            int radius = Mth.clamp((int)(node.rules.nodeSize() * zoom), 8, 40);
             QuestMapMarkers.drawNodeIcon(graphics, node.icon, node.iconSize, x, y, radius, zoom);
             if (selection.contains(node.id)) {
                 QuestNodeFrame.highlight(graphics, x, y, radius, NODE_SELECTED.value());
@@ -265,11 +281,11 @@ public final class QuestEditorScreen extends QuestUiScreen {
         }
         if (entry != null) {
             labels.draw(graphics, font, entry.look().fontSize());
-            drawMarkers(graphics, entry, QuestBook.MarkerLayer.BETWEEN);
+            graphics.nextStratum();
             drawMarkers(graphics, entry, QuestBook.MarkerLayer.FRONT);
         }
         if (nodes.isEmpty() && (entry == null || entry.look().markers().isEmpty())) {
-            graphics.drawCenteredString(font, tr(chapter == null ? "empty_chapters" : "empty_quests"),
+            graphics.centeredText(font, tr(chapter == null ? "empty_chapters" : "empty_quests"),
                     (left + width - 8) / 2, (TOP + bottom) / 2, MUTED.value());
         }
         graphics.disableScissor();
@@ -282,7 +298,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                 Mth.clamp((int) y, 8, height - options.size() * 20 - 8), menuWidth, options);
     }
 
-    private void drawMarkers(GuiGraphics graphics, QuestBook.Chapter entry, QuestBook.MarkerLayer layer) {
+    private void drawMarkers(GuiGraphicsExtractor graphics, QuestBook.Chapter entry, QuestBook.MarkerLayer layer) {
         for (var marker : entry.look().markers()) {
             if (marker.layer() != layer) continue;
             var target = draft.nodes.get(marker.value());
@@ -295,9 +311,8 @@ public final class QuestEditorScreen extends QuestUiScreen {
         return marker.kind() == QuestBook.MarkerKind.TEXT ? zoom * look.fontSize() / 100 : zoom;
     }
 
-    private void drawMenu(GuiGraphics graphics, int mx, int my) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 200);
+    private void drawMenu(GuiGraphicsExtractor graphics, int mx, int my) {
+        graphics.nextStratum();
         graphics.fill(menu.x - 1, menu.y - 1, menu.x + menu.width + 1,
                 menu.y + menu.options.size() * 20 + 1, MENU_BORDER.value());
         for (int row = 0; row < menu.options.size(); row++) {
@@ -305,9 +320,8 @@ public final class QuestEditorScreen extends QuestUiScreen {
             int y = menu.y + row * 20;
             boolean hover = mx >= menu.x && mx < menu.x + menu.width && my >= y && my < y + 20;
             graphics.fill(menu.x, y, menu.x + menu.width, y + 20, hover ? MENU_HOVER.value() : MENU.value());
-            graphics.drawString(font, shortened(option.label, menu.width - 10), menu.x + 5, y + 6, TEXT.value());
+            graphics.text(font, shortened(option.label, menu.width - 10), menu.x + 5, y + 6, TEXT.value());
         }
-        graphics.pose().popPose();
     }
 
     private void questMenu(double x, double y, QuestDraft.Node target) {
@@ -353,7 +367,10 @@ public final class QuestEditorScreen extends QuestUiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (waiting > 0) {
             return true;
         }
@@ -405,7 +422,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         }
         if (inMap(x, y)) {
             QuestDraft.Node node = nodeAt(x, y);
-            int marker = node == null || hasAltDown() ? markerAt(x, y) : -1;
+            int marker = node == null || event.hasAltDown() ? markerAt(x, y) : -1;
             if (button == 1 && node != null && marker < 0) {
                 questMenu(x, y, node);
                 return true;
@@ -443,7 +460,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
             }
             if (button == 0 || button == 2) {
                 if (node != null && button == 0) {
-                    if (hasControlDown()) {
+                    if (event.hasControlDownWithQuirk()) {
                         if (!selection.add(node.id)) {
                             selection.remove(node.id);
                         }
@@ -465,7 +482,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                         dragged = false;
                     }
                 } else {
-                    if (button == 0 && !hasControlDown()) {
+                    if (button == 0 && !event.hasControlDownWithQuirk()) {
                         selection.clear();
                         selected = null;
                         settings.active = false;
@@ -475,11 +492,14 @@ public final class QuestEditorScreen extends QuestUiScreen {
                 return true;
             }
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
         if (button == 0 && resizingSidebar) {
             sidebar = Mth.clamp((int) x + 1, 70, maxSidebar());
             return true;
@@ -498,7 +518,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                 dragged = true;
                 int shiftX = (int) Math.round(mx / zoom);
                 int shiftY = (int) Math.round(my / zoom);
-                if (hasShiftDown()) {
+                if (event.hasShiftDown()) {
                     Position anchor = dragOrigins.get(activeNode());
                     shiftX = Math.round((anchor.x + shiftX) / 12.0f) * 12 - anchor.x;
                     shiftY = Math.round((anchor.y + shiftY) / 12.0f) * 12 - anchor.y;
@@ -512,11 +532,12 @@ public final class QuestEditorScreen extends QuestUiScreen {
             panY = Mth.clamp(panY + dy, -250_000, 250_000);
             return true;
         }
-        return super.mouseDragged(x, y, button, dx, dy);
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        int button = event.button();
         if (button == 0 && resizingSidebar) {
             QuestClient.EDITOR_SIDEBAR_WIDTH.set(sidebar);
             QuestClient.EDITOR_SIDEBAR_WIDTH.save();
@@ -531,7 +552,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
             recordChange();
             return true;
         }
-        return super.mouseReleased(x, y, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -555,12 +576,13 @@ public final class QuestEditorScreen extends QuestUiScreen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
         if (waiting > 0 || !dragOrigins.isEmpty() || draggedMarker >= 0) {
             return true;
         }
-        if (hasControlDown() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
-            boolean repeating = key == GLFW.GLFW_KEY_Y || hasShiftDown();
+        if (event.hasControlDownWithQuirk() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
+            boolean repeating = key == GLFW.GLFW_KEY_Y || event.hasShiftDown();
             restore(repeating ? redo : undo, repeating ? undo : redo, repeating ? "redo" : "undo");
             return true;
         }
@@ -568,22 +590,22 @@ public final class QuestEditorScreen extends QuestUiScreen {
             menu = null;
             return true;
         }
-        if (hasControlDown() && key == GLFW.GLFW_KEY_C && !hasShiftDown() && activeNode() != null) {
+        if (event.hasControlDownWithQuirk() && key == GLFW.GLFW_KEY_C && !event.hasShiftDown() && activeNode() != null) {
             minecraft.keyboardHandler.setClipboard(activeNode().id);
             message = tr("quest_id_copied");
             return true;
         }
-        if (hasControlDown() && key == GLFW.GLFW_KEY_I) {
+        if (event.hasControlDownWithQuirk() && key == GLFW.GLFW_KEY_I) {
             transferChapter();
             return true;
         }
-        if (hasControlDown() && hasShiftDown() && key == GLFW.GLFW_KEY_C && activeNode() != null) {
+        if (event.hasControlDownWithQuirk() && event.hasShiftDown() && key == GLFW.GLFW_KEY_C && activeNode() != null) {
             var node = activeNode();
             copiedAppearance = new QuestAppearance(node.icon, node.rules.shape(), node.rules.frameStyle(), node.rules.nodeSize(), node.iconSize);
             message = tr("appearance_copied");
             return true;
         }
-        if (hasControlDown() && hasShiftDown() && key == GLFW.GLFW_KEY_V && copiedAppearance != null) {
+        if (event.hasControlDownWithQuirk() && event.hasShiftDown() && key == GLFW.GLFW_KEY_V && copiedAppearance != null) {
             for (String id : selection) {
                 var node = draft.nodes.get(id);
                 var rules = node.rules;
@@ -597,19 +619,19 @@ public final class QuestEditorScreen extends QuestUiScreen {
             message = tr("appearance_applied");
             return true;
         }
-        if (hasControlDown() && key == GLFW.GLFW_KEY_A && chapter != null) {
+        if (event.hasControlDownWithQuirk() && key == GLFW.GLFW_KEY_A && chapter != null) {
             selection.clear();
             chapterNodes().forEach(node -> selection.add(node.id));
             selected = selection.stream().findFirst().orElse(null);
             settings.active = selected != null;
             return true;
         }
-        if (hasControlDown() && key == GLFW.GLFW_KEY_D && !selection.isEmpty()) {
+        if (event.hasControlDownWithQuirk() && key == GLFW.GLFW_KEY_D && !selection.isEmpty()) {
             duplicateSelection();
             recordChange();
             return true;
         }
-        int step = hasShiftDown() ? 12 : 1;
+        int step = event.hasShiftDown() ? 12 : 1;
         int x = key == GLFW.GLFW_KEY_LEFT ? -step : key == GLFW.GLFW_KEY_RIGHT ? step : 0;
         int y = key == GLFW.GLFW_KEY_UP ? -step : key == GLFW.GLFW_KEY_DOWN ? step : 0;
         if ((x != 0 || y != 0) && !selection.isEmpty() && dragOrigins.isEmpty()) {
@@ -622,7 +644,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
             recordChange();
             return true;
         }
-        return super.keyPressed(key, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void duplicateSelection() {
@@ -783,10 +805,10 @@ public final class QuestEditorScreen extends QuestUiScreen {
             }
 
             @Override
-            public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
                 drawBackground(graphics);
-                graphics.drawCenteredString(font, title, width / 2, height / 2 - 54, ACCENT.value());
-                super.render(graphics, mouseX, mouseY, partialTick);
+                graphics.centeredText(font, title, width / 2, height / 2 - 54, ACCENT.value());
+                super.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
 
             @Override
@@ -1025,7 +1047,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         return Math.max(1, (height - 98 - TOP - 16) / 20);
     }
 
-    private static void line(GuiGraphics graphics, int x1, int x2, int y, int color) {
+    private static void line(GuiGraphicsExtractor graphics, int x1, int x2, int y, int color) {
         graphics.fill(Math.min(x1, x2), y, Math.max(x1, x2) + 1, y + 1, color);
     }
 
