@@ -80,3 +80,6 @@ type = "optional"
 versionRange = "[26.1.154,26.2)"
 ordering = "AFTER"
 side = "CLIENT"
+
+[[mixins]]
+config = "sc_qeusts.mixins.json"

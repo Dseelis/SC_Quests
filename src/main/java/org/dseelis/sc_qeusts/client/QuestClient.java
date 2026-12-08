@@ -13,7 +13,6 @@ import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestCompletionToast;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
-import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
@@ -35,7 +34,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -88,7 +86,6 @@ public final class QuestClient {
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN));
         modBus.addListener((AddClientReloadListenersEvent event) ->
                 event.addListener(Sc_qeusts.id("textures"), (ResourceManagerReloadListener) manager -> QuestTheme.clearTextures()));
-        NeoForge.EVENT_BUS.addListener(QuestClient::tooltip);
         NeoForge.EVENT_BUS.addListener(QuestClient::tick);
         NeoForge.EVENT_BUS.addListener(QuestClient::renderTracker);
         NeoForge.EVENT_BUS.addListener(QuestInventoryShortcut::init);
@@ -97,15 +94,6 @@ public final class QuestClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, QuestInventoryShortcut::click);
         NeoForge.EVENT_BUS.addListener(QuestClient::opening);
         NeoForge.EVENT_BUS.addListener(QuestClient::logout);
-    }
-
-    private static void tooltip(RenderTooltipEvent.Color event) {
-        if (Minecraft.getInstance().screen instanceof QuestUiScreen) {
-            event.setBackground(QuestTheme.Color.TOOLTIP_BACKGROUND.value());
-            int border = QuestTheme.Color.TOOLTIP_BORDER.value();
-            event.setBorderStart(border);
-            event.setBorderEnd(border);
-        }
     }
 
     public static void send(QuestNetwork.Action action, String quest, String task) {

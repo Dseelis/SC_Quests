@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "org.dseelis.sc_qeusts.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["client.TooltipRenderUtilMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
