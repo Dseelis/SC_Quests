@@ -20,7 +20,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.charset.StandardCharsets;
@@ -137,7 +137,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         }
         int savedWidth = QuestClient.EDITOR_SIDEBAR_WIDTH.get();
         sidebar = Mth.clamp(savedWidth == 0 ? Math.min(width / 4, 138) : savedWidth, 70, maxSidebar());
-        addRenderableWidget(Button.builder(tr("journal"), widget -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("journal"), widget -> onClose())
                 .bounds(width - 54, 9, 21, 18).tooltip(Tooltip.create(tr("journal")))
                 .build(builder -> QuestButton.editorToggle(builder, true)));
         headerButton("reload", width - 79, QuestTheme.Icon.RELOAD, this::reload);
@@ -145,7 +145,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         var pack = draft.pack;
         String packName = pack.texts().title(QuestScreen.language(), pack.name());
         Component packLabel = packName.isBlank() ? tr("pack_settings") : QuestText.parse(packName);
-        addRenderableWidget(Button.builder(packLabel, widget -> packForm())
+        addRenderableWidget(QuestButton.themed(packLabel, widget -> packForm())
                 .bounds(8, height - 72, sidebar - 14, 18).tooltip(Tooltip.create(tr("pack_settings")))
                 .build(builder -> new QuestButton(builder, QuestScreen.iconStack(pack.icon()))));
         button(tr("add_chapter"), 8, height - 50, sidebar - 14, QuestTheme.Icon.ADD, () -> chapterForm(null));
@@ -162,7 +162,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         settings.active = activeNode() != null;
         int transferWidth = Math.min(78, toolWidth);
         button(tr("chapter_transfer"), x + addWidth + settingsWidth + 8, height - 28, transferWidth, this::transferChapter);
-        addRenderableWidget(Button.builder(tr("reward_groups"), widget -> QuestRewardGroups.browse(this, draft.pack.rewardGroups()))
+        addRenderableWidget(QuestButton.themed(tr("reward_groups"), widget -> QuestRewardGroups.browse(this, draft.pack.rewardGroups()))
                 .bounds(x + addWidth + settingsWidth + transferWidth + 12, height - 28, Math.min(120, toolWidth), 18)
                 .tooltip(Tooltip.create(tr("reward_groups")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLAIM_ALL, toolWidth < 85)));
@@ -757,12 +757,12 @@ public final class QuestEditorScreen extends QuestUiScreen {
                 int w = Math.min(230, width - 24);
                 int left = (width - w) / 2;
                 int y = height / 2 - 35;
-                addRenderableWidget(Button.builder(tr("export_chapter"), button -> {
+                addRenderableWidget(QuestButton.themed(tr("export_chapter"), button -> {
                     minecraft.keyboardHandler.setClipboard(QuestCatalog.encode(draft.exportChapter(chapter)));
                     message = tr("chapter_copied");
                     onClose();
                 }).bounds(left, y, w, 18).build(QuestButton::new)).active = chapter != null;
-                addRenderableWidget(Button.builder(tr("import_chapter"), button -> {
+                addRenderableWidget(QuestButton.themed(tr("import_chapter"), button -> {
                     try {
                         String data = minecraft.keyboardHandler.getClipboard();
                         if (data.length() > QuestNetwork.MAX_VIEW_SIZE) {
@@ -775,10 +775,10 @@ public final class QuestEditorScreen extends QuestUiScreen {
                     }
                     onClose();
                 }).bounds(left, y + 23, w, 18).build(QuestButton::new));
-                addRenderableWidget(Button.builder(tr("ftb_import"), button -> {
+                addRenderableWidget(QuestButton.themed(tr("ftb_import"), button -> {
                     minecraft.setScreen(new QuestFtbImportScreen(QuestEditorScreen.this, draft.book()));
                 }).bounds(left, y + 46, w, 18).build(QuestButton::new));
-                addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+                addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                         .bounds(left, y + 69, w, 18).build(QuestButton::new));
             }
 
@@ -1031,7 +1031,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
 
     private void headerButton(String key, int x, QuestTheme.Icon icon, Runnable action) {
         Component label = tr(key);
-        addRenderableWidget(Button.builder(label, widget -> action.run())
+        addRenderableWidget(QuestButton.themed(label, widget -> action.run())
                 .bounds(x, 9, 21, 18).tooltip(Tooltip.create(label))
                 .build(builder -> new QuestButton(builder, icon, true)));
     }
@@ -1041,7 +1041,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
     }
 
     private Button button(Component label, int x, int y, int width, QuestTheme.Icon icon, Runnable action) {
-        return addRenderableWidget(Button.builder(label, button -> action.run()).bounds(x, y, width, 18)
+        return addRenderableWidget(QuestButton.themed(label, button -> action.run()).bounds(x, y, width, 18)
                 .tooltip(Tooltip.create(label)).build(builder -> new QuestButton(builder, icon)));
     }
 
@@ -1068,7 +1068,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
         waiting = 200;
         message = tr("saving");
         for (int i = 0; i < parts.size(); i++) {
-            PacketDistributor.sendToServer(new QuestNetwork.EditChunk(revision, i, parts.size(), parts.get(i)));
+            QuestClientPackets.send(new QuestNetwork.EditChunk(revision, i, parts.size(), parts.get(i)));
         }
     }
 

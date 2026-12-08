@@ -5,7 +5,7 @@ import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.Predicate;
@@ -22,7 +22,7 @@ public final class QuestFtbFilters {
 
     @SuppressWarnings("unchecked")
     public static Predicate<ItemStack> parse(String expression, HolderLookup.Provider registries) {
-        if (!ModList.get().isLoaded("ftbfiltersystem")) {
+        if (!FabricLoader.getInstance().isModLoaded("ftbfiltersystem")) {
             return stack -> false;
         }
         try {

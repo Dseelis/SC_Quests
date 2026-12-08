@@ -13,8 +13,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Proxy;
@@ -29,7 +32,7 @@ public final class QuestInventoryShortcut {
     private static boolean ftbRegistered;
 
     public static void registerFtbSidebar() {
-        if (!ModList.get().isLoaded("ftblibrary")) return;
+        if (!FabricLoader.getInstance().isModLoaded("ftblibrary")) return;
         try {
             Class<?> event = Class.forName("dev.architectury.event.Event");
             var register = event.getMethod("register", Object.class);
@@ -76,39 +79,17 @@ public final class QuestInventoryShortcut {
         }
     }
 
-    public static void init(ScreenEvent.Init.Post event) {
-        Screen screen = event.getScreen();
-        boolean recipe = QuestViewerOverlay.isRecipeScreen(screen);
-        if (recipe || QuestClient.canShowInventoryShortcut(screen) && !useFtbSidebar()) {
-            event.addListener(new IconButton(screen));
-        }
-    }
-
-    public static void render(ScreenEvent.Render.Post event) {
-        IconButton button = findButton(event.getScreen());
-        if (button != null && button.position(event.getScreen())) {
-            button.drawIcon(event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
-        }
-    }
-
-    public static void click(ScreenEvent.MouseButtonPressed.Pre event) {
-        IconButton button = findButton(event.getScreen());
-        if (button != null && button.position(event.getScreen())
-                && button.mouseClicked(event.getMouseX(), event.getMouseY(), event.getButton())) {
-            event.setCanceled(true);
-        }
-    }
-
-    private static IconButton findButton(Screen screen) {
-        if (QuestClient.canShowInventoryShortcut(screen)
-                || QuestClient.SHOW_INVENTORY.get() && QuestViewerOverlay.isRecipeScreen(screen)) {
-            for (var child : screen.children()) {
-                if (child instanceof IconButton button) {
-                    return button;
-                }
-            }
-        }
-        return null;
+    public static void init(Screen screen) {
+        boolean recipe = QuestViewerOverlay.isRecipeScreen(screen) && QuestClient.SHOW_INVENTORY.get()
+                && QuestClientPackets.available();
+        if (!recipe && (!QuestClient.canShowInventoryShortcut(screen) || useFtbSidebar())) return;
+        var button = new IconButton(screen);
+        Screens.getButtons(screen).add(button);
+        ScreenEvents.afterRender(screen).register((current, graphics, x, y, delta) -> {
+            if (button.position(current)) button.drawIcon(graphics, x, y);
+        });
+        ScreenMouseEvents.allowMouseClick(screen).register((current, x, y, mouseButton) ->
+                !button.position(current) || !button.mouseClicked(x, y, mouseButton));
     }
 
     private static boolean useFtbSidebar() {

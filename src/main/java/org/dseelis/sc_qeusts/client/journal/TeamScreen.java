@@ -75,11 +75,11 @@ public final class TeamScreen extends QuestUiScreen {
         visibleRows = Math.max(1, (listBottom - listTop) / ROW_HEIGHT);
         offset = Mth.clamp(offset, 0, maxOffset());
 
-        addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.literal("×"), button -> onClose())
                 .bounds(right - 18, panelTop + 5, 18, 18)
                 .tooltip(Tooltip.create(Component.translatable("gui.cancel")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
-        addRenderableWidget(Button.builder(TeamTerritoryScreen.tr("title"), button ->
+        addRenderableWidget(QuestButton.themed(TeamTerritoryScreen.tr("title"), button ->
                         minecraft.setScreen(new TeamTerritoryScreen(this)))
                 .bounds(right - 122, panelTop + 5, 100, 18).build(QuestButton::new));
         if (team == null) {
@@ -89,7 +89,7 @@ public final class TeamScreen extends QuestUiScreen {
         if (team.name() == null) {
             for (int index = offset; index < Math.min(offset + visibleRows, team.invitations().size()); index++) {
                 String invitation = team.invitations().get(index);
-                addRenderableWidget(Button.builder(tr("join", invitation),
+                addRenderableWidget(QuestButton.themed(tr("join", invitation),
                                 button -> send(QuestNetwork.Action.TEAM_JOIN, invitation))
                         .bounds(left + 5, listTop + (index - offset) * ROW_HEIGHT, panelWidth - 10, 18).build(QuestButton::new));
             }
@@ -98,13 +98,13 @@ public final class TeamScreen extends QuestUiScreen {
             if (team.canInvite()) {
                 addInput(QuestNetwork.Action.TEAM_INVITE, tr("player_name"), tr("invite"), 16);
             }
-            addRenderableWidget(Button.builder(tr("leave"), button -> confirmLeave())
+            addRenderableWidget(QuestButton.themed(tr("leave"), button -> confirmLeave())
                     .bounds(right - 119, panelBottom - 54, 114, 18).build(QuestButton::new));
         }
         if (maxOffset() > 0) {
-            var up = addRenderableWidget(Button.builder(Component.literal("↑"), button -> scroll(-1))
+            var up = addRenderableWidget(QuestButton.themed(Component.literal("↑"), button -> scroll(-1))
                     .bounds(right - 45, panelTop + 35, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_UP, true)));
-            var down = addRenderableWidget(Button.builder(Component.literal("↓"), button -> scroll(1))
+            var down = addRenderableWidget(QuestButton.themed(Component.literal("↓"), button -> scroll(1))
                     .bounds(right - 23, panelTop + 35, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_DOWN, true)));
             up.active = offset > 0;
             down.active = offset < maxOffset();
@@ -119,7 +119,7 @@ public final class TeamScreen extends QuestUiScreen {
         field.setMaxLength(maxLength);
         field.setHint(hint);
         field.setValue(draft);
-        Button submit = addRenderableWidget(Button.builder(label, button -> send(action, draft.strip()))
+        Button submit = addRenderableWidget(QuestButton.themed(label, button -> send(action, draft.strip()))
                 .bounds(buttonX, y, buttonWidth, 18).build(QuestButton::new));
         submit.active = !draft.isBlank();
         field.setResponder(value -> {

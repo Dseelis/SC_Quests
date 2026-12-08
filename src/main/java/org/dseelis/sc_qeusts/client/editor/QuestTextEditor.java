@@ -10,7 +10,6 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -66,7 +65,7 @@ final class QuestTextEditor extends QuestUiScreen {
         input.setValueListener(value -> draft = value);
         addRenderableWidget(input);
         setInitialFocus(input);
-        addRenderableWidget(Button.builder(tr("text_language", languageLabel(language)), button -> chooseLanguage())
+        addRenderableWidget(QuestButton.themed(tr("text_language", languageLabel(language)), button -> chooseLanguage())
                 .bounds(left + panel - 150, 7, 150, 18).build(QuestButton::new));
 
         for (int i = 0; i < COLORS.length(); i++) {
@@ -84,14 +83,14 @@ final class QuestTextEditor extends QuestUiScreen {
             }
             token(code, icon, tr(labels[i]), left + i * 27, 64, 25);
         }
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                 .bounds(left + panel - 143, height - 25, 68, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.BACK)));
-        addRenderableWidget(Button.builder(tr("apply"), button -> accept())
+        addRenderableWidget(QuestButton.themed(tr("apply"), button -> accept())
                 .bounds(left + panel - 70, height - 25, 70, 18).build(QuestButton::new));
     }
 
     private void token(char code, Component label, Component tooltip, int x, int y, int width) {
-        addRenderableWidget(Button.builder(label, button -> {
+        addRenderableWidget(QuestButton.themed(label, button -> {
             setFocused(input);
             input.charTyped('&', 0);
             input.charTyped(code, 0);

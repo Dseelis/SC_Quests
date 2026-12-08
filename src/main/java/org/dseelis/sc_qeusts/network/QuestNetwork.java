@@ -4,7 +4,6 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.dseelis.sc_qeusts.Sc_qeusts;
-import org.dseelis.sc_qeusts.client.QuestClient;
 import org.dseelis.sc_qeusts.server.QuestServer;
 import org.dseelis.sc_qeusts.server.QuestTerritory;
 
@@ -12,7 +11,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,31 +47,32 @@ public final class QuestNetwork {
         return snapshots;
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("18");
-        registrar.playToServer(TerritoryNetwork.Request.TYPE, TerritoryNetwork.Request.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player) QuestTerritory.handle(player, payload);
-        });
-        registrar.playToServer(TerritoryNetwork.AccessRequest.TYPE, TerritoryNetwork.AccessRequest.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player) QuestTerritory.handleAccess(player, payload);
-        });
-        registrar.playToClient(TerritoryNetwork.Access.TYPE, TerritoryNetwork.Access.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToClient(TerritoryNetwork.View.TYPE, TerritoryNetwork.View.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToClient(TerritoryNetwork.Notice.TYPE, TerritoryNetwork.Notice.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToServer(Request.TYPE, Request.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
-                QuestServer.handle(player, payload);
-            }
-        });
-        registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToClient(Completed.TYPE, Completed.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToClient(TeamNotice.TYPE, TeamNotice.CODEC, (payload, context) -> QuestClient.receive(payload));
-        registrar.playToServer(EditChunk.TYPE, EditChunk.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
-                QuestServer.edit(player, payload);
-            }
-        });
-        registrar.playToClient(EditNotice.TYPE, EditNotice.CODEC, (payload, context) -> QuestClient.receive(payload));
+    public static void register() {
+        var c2s = PayloadTypeRegistry.playC2S();
+        c2s.register(Request.TYPE, Request.CODEC);
+        c2s.register(EditChunk.TYPE, EditChunk.CODEC);
+        c2s.register(TerritoryNetwork.Request.TYPE, TerritoryNetwork.Request.CODEC);
+        c2s.register(TerritoryNetwork.AccessRequest.TYPE, TerritoryNetwork.AccessRequest.CODEC);
+
+        var s2c = PayloadTypeRegistry.playS2C();
+        s2c.register(Snapshot.TYPE, Snapshot.CODEC);
+        s2c.register(Completed.TYPE, Completed.CODEC);
+        s2c.register(TeamNotice.TYPE, TeamNotice.CODEC);
+        s2c.register(EditNotice.TYPE, EditNotice.CODEC);
+        s2c.register(TerritoryNetwork.View.TYPE, TerritoryNetwork.View.CODEC);
+        s2c.register(TerritoryNetwork.Notice.TYPE, TerritoryNetwork.Notice.CODEC);
+        s2c.register(TerritoryNetwork.Access.TYPE, TerritoryNetwork.Access.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (payload, context) -> QuestServer.handle(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(EditChunk.TYPE, (payload, context) -> QuestServer.edit(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(TerritoryNetwork.Request.TYPE,
+                (payload, context) -> QuestTerritory.handle(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(TerritoryNetwork.AccessRequest.TYPE,
+                (payload, context) -> QuestTerritory.handleAccess(context.player(), payload));
+    }
+
+    public static void send(ServerPlayer player, CustomPacketPayload payload) {
+        if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
     }
 
     public enum Action { OPEN, REFRESH, CHECK, CLAIM, TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, CLAIM_ALL, SUBMIT_ITEM, REPEAT, RESET_QUEST, RESET_CHAPTER, COMPLETE_QUEST }

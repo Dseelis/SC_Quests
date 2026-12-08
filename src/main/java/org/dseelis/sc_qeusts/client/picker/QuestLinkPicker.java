@@ -7,7 +7,6 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,7 +72,7 @@ public final class QuestLinkPicker<T> extends QuestUiScreen {
         });
         addRenderableWidget(search);
         setInitialFocus(search);
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                 .bounds(left + panel - 72, top + 52 + rows * 20, 72, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.BACK)));
         filter();
     }

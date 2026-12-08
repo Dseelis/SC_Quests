@@ -9,9 +9,8 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 import static org.dseelis.sc_qeusts.client.journal.QuestScreen.tr;
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
@@ -32,29 +31,29 @@ final class QuestPreferencesScreen extends QuestUiScreen {
         panel = Math.min(284, width - 32);
         left = (width - panel) / 2;
         top = (height - 138) / 2;
-        addRenderableWidget(Button.builder(theme(), button -> {
+        addRenderableWidget(QuestButton.themed(theme(), button -> {
             var choices = java.util.List.of(QuestTheme.Preset.choices());
             var current = QuestClient.THEME.preset.get().canonical();
             QuestClient.THEME.preset.set(choices.get((choices.indexOf(current) + 1) % choices.size()));
             QuestClient.THEME.preset.save();
             button.setMessage(theme());
         }).bounds(left, top + 26, panel, 18).build(QuestButton::new));
-        addRenderableWidget(Button.builder(viewer(), button -> {
+        addRenderableWidget(QuestButton.themed(viewer(), button -> {
             var modes = RecipeViewer.Viewer.values();
             QuestClient.VIEWER.set(modes[(QuestClient.VIEWER.get().ordinal() + 1) % modes.length]);
             QuestClient.VIEWER.save();
             button.setMessage(viewer());
         }).bounds(left, top + 49, panel, 18).build(QuestButton::new));
-        addRenderableWidget(Button.builder(inventory(), button -> {
+        addRenderableWidget(QuestButton.themed(inventory(), button -> {
             QuestClient.SHOW_INVENTORY.set(!QuestClient.SHOW_INVENTORY.get());
             QuestClient.SHOW_INVENTORY.save();
             button.setMessage(inventory());
         }).bounds(left, top + 72, panel, 18).build(QuestButton::new));
-        if (ModList.get().isLoaded("cloth_config")) {
-            addRenderableWidget(Button.builder(tr("preferences_advanced"), button -> minecraft.setScreen(QuestConfigScreen.create(this)))
+        if (FabricLoader.getInstance().isModLoaded("cloth-config")) {
+            addRenderableWidget(QuestButton.themed(tr("preferences_advanced"), button -> minecraft.setScreen(QuestConfigScreen.create(this)))
                     .bounds(left, top + 103, panel / 2, 18).build(QuestButton::new));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), widget -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.translatable("gui.done"), widget -> onClose())
                 .bounds(left + panel - 78, top + 103, 78, 18).build(QuestButton::new));
     }
 

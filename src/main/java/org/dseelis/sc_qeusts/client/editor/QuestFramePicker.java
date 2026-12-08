@@ -76,7 +76,7 @@ final class QuestFramePicker extends QuestUiScreen {
     }
 
     private Button button(Component label, int x, int y, int width, Runnable action) {
-        return addRenderableWidget(Button.builder(label, widget -> action.run()).bounds(x, y, width, 18)
+        return addRenderableWidget(QuestButton.themed(label, widget -> action.run()).bounds(x, y, width, 18)
                 .tooltip(Tooltip.create(label)).build(QuestButton::new));
     }
 

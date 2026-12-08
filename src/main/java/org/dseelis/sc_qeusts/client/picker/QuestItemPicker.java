@@ -84,7 +84,7 @@ public final class QuestItemPicker extends QuestUiScreen {
         setInitialFocus(search);
 
         if (allowTags) {
-            addRenderableWidget(Button.builder(mode(), button -> {
+            addRenderableWidget(QuestButton.themed(mode(), button -> {
                 showTags = !showTags;
                 button.setMessage(mode());
                 filter(true);
@@ -92,11 +92,11 @@ public final class QuestItemPicker extends QuestUiScreen {
         }
 
         int footer = height - 24;
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                 .bounds(left + panel - 64, footer, 64, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.BACK)));
-        up = addRenderableWidget(Button.builder(Component.literal("‹"), button -> scroll(-rows))
+        up = addRenderableWidget(QuestButton.themed(Component.literal("‹"), button -> scroll(-rows))
                 .bounds(left, footer, 20, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_LEFT, true)));
-        down = addRenderableWidget(Button.builder(Component.literal("›"), button -> scroll(rows))
+        down = addRenderableWidget(QuestButton.themed(Component.literal("›"), button -> scroll(rows))
                 .bounds(left + 23, footer, 20, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_RIGHT, true)));
         filter(false);
     }

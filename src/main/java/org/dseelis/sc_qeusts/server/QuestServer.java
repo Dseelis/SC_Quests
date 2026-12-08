@@ -16,6 +16,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,10 +26,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -156,8 +154,8 @@ public final class QuestServer {
         return player.hasPermissions(2) || player.serverLevel().getServer().isSingleplayerOwner(player.getGameProfile());
     }
 
-    public static void tick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0) {
+    public static void tick(ServerPlayer player) {
+        if (player.tickCount % 20 == 0) {
             MinecraftServer server = player.serverLevel().getServer();
             QuestTeams.Team team = QuestProgress.get(server).teams.team(player.getUUID());
             List<ServerPlayer> members = onlineMembers(player, team);
@@ -182,27 +180,18 @@ public final class QuestServer {
         }
     }
 
-    public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
-            if (progress.teams.refreshName(player.getUUID(), player.getGameProfile().getName())) {
-                progress.setDirty();
-            }
-            if (progress.firstJoin(player.getUUID()) && QuestSettings.GIVE_ON_FIRST_JOIN.get()) {
-                giveBook(player);
-            }
-        }
+    public static void login(ServerPlayer player) {
+        QuestProgress progress = QuestProgress.get(player.serverLevel().getServer());
+        if (progress.teams.refreshName(player.getUUID(), player.getGameProfile().getName())) progress.setDirty();
+        if (progress.firstJoin(player.getUUID()) && QuestSettings.GIVE_ON_FIRST_JOIN.get()) giveBook(player);
     }
 
-    public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!event.isEndConquered() && event.getEntity() instanceof ServerPlayer player
-                && QuestSettings.GIVE_AFTER_DEATH.get()) {
-            giveBook(player);
-        }
+    public static void respawn(ServerPlayer player) {
+        if (QuestSettings.GIVE_AFTER_DEATH.get()) giveBook(player);
     }
 
     private static void giveBook(ServerPlayer player) {
-        var item = Sc_qeusts.QUEST_BOOK.get();
+        var item = Sc_qeusts.QUEST_BOOK;
         if (player.getInventory().countItem(item) == 0) {
             var stack = item.getDefaultInstance();
             player.getInventory().add(stack);
@@ -216,26 +205,22 @@ public final class QuestServer {
         }
     }
 
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            QuestServer state = forPlayer(player);
-            state.lastSent.remove(player.getUUID());
-            state.requestBudgets.remove(player.getUUID());
-            state.uploads.remove(player.getUUID());
-        }
+    public static void logout(ServerPlayer player) {
+        QuestServer state = forPlayer(player);
+        state.lastSent.remove(player.getUUID());
+        state.requestBudgets.remove(player.getUUID());
+        state.uploads.remove(player.getUUID());
     }
 
-    public static void crafted(PlayerEvent.ItemCraftedEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !event.getCrafting().isEmpty()) {
-            ItemStack stack = event.getCrafting();
-            String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            forPlayer(player).record(player, QuestBook.TaskType.CRAFT, item, stack.getCount(), stack);
-        }
+    public static void crafted(ServerPlayer player, ItemStack stack, int amount) {
+        if (stack.isEmpty() || amount <= 0) return;
+        String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        forPlayer(player).record(player, QuestBook.TaskType.CRAFT, item, amount, stack);
     }
 
-    public static void killed(LivingDeathEvent event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player) {
-            String type = BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString();
+    public static void killed(LivingEntity entity, DamageSource damage) {
+        if (damage.getEntity() instanceof ServerPlayer player) {
+            String type = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
             forPlayer(player).record(player, QuestBook.TaskType.KILL, type, 1, ItemStack.EMPTY);
         }
     }
@@ -412,7 +397,7 @@ public final class QuestServer {
             }
             default -> {}
         }
-        PacketDistributor.sendToPlayer(player, new QuestNetwork.TeamNotice(notice.name().toLowerCase(Locale.ROOT)));
+        QuestNetwork.send(player, new QuestNetwork.TeamNotice(notice.name().toLowerCase(Locale.ROOT)));
     }
 
     public static void edit(ServerPlayer player, QuestNetwork.EditChunk chunk) {
@@ -488,7 +473,7 @@ public final class QuestServer {
     }
 
     private static void editNotice(ServerPlayer player, String key, Component detail) {
-        PacketDistributor.sendToPlayer(player, new QuestNetwork.EditNotice(key, detail));
+        QuestNetwork.send(player, new QuestNetwork.EditNotice(key, detail));
     }
 
     private static final class RequestBudget {
@@ -654,7 +639,7 @@ public final class QuestServer {
 
     private static boolean matchesItem(ItemStack item, String target) {
         if (QuestBook.isTag(target)) {
-            return item.is(net.minecraft.tags.ItemTags.create(ResourceLocation.parse(target.substring(1))));
+            return item.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(target.substring(1))));
         }
         return BuiltInRegistries.ITEM.getKey(item.getItem()).toString().equals(target);
     }
@@ -672,7 +657,7 @@ public final class QuestServer {
             json = "";
         }
         for (var snapshot : QuestNetwork.snapshots(json)) {
-            PacketDistributor.sendToPlayer(player, snapshot);
+            QuestNetwork.send(player, snapshot);
         }
         lastSent.put(id, view);
     }
@@ -844,7 +829,7 @@ public final class QuestServer {
                             String title = quest.texts().title(language, quest.title());
                             int end = title.offsetByCodePoints(0, Math.min(120, title.codePointCount(0, title.length())));
                             String titleItem = hideDerived || quest.texts().titles().containsKey(language) ? "" : quest.texts().titleItem();
-                            PacketDistributor.sendToPlayer(member,
+                            QuestNetwork.send(member,
                                     new QuestNetwork.Completed(quest.id(), title.substring(0, end), titleItem, icon));
                         }
                     }

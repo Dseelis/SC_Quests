@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "org.dseelis.sc_qeusts.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "sc_qeusts.refmap.json",
+  "mixins": [
+    "BlockItemMixin",
+    "ChunkMapInvoker",
+    "ResultSlotMixin",
+    "ServerChunkCacheMixin",
+    "ServerLevelMixin",
+    "ServerPlayerGameModeMixin"
+  ],
+  "client": [
+    "client.ContainerScreenAccessor",
+    "client.MinecraftScreenMixin",
+    "client.TooltipRenderUtilMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

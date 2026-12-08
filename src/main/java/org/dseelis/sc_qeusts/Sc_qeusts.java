@@ -1,58 +1,54 @@
 package org.dseelis.sc_qeusts;
 
-import org.dseelis.sc_qeusts.client.QuestClient;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CreativeModeTab;
 import org.dseelis.sc_qeusts.config.QuestSettings;
 import org.dseelis.sc_qeusts.item.QuestBookItem;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.server.QuestServer;
 import org.dseelis.sc_qeusts.server.QuestTerritory;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.NeoForge;
-
-@Mod(Sc_qeusts.MODID)
-public final class Sc_qeusts {
+public final class Sc_qeusts implements ModInitializer {
     public static final String MODID = "sc_qeusts";
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
-    public static final DeferredItem<QuestBookItem> QUEST_BOOK = ITEMS.registerItem("quest_book", QuestBookItem::new,
-            new Item.Properties().stacksTo(1));
+    private static final ResourceKey<CreativeModeTab> TOOLS_AND_UTILITIES =
+            ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("tools_and_utilities"));
+    public static final Item QUEST_BOOK = new QuestBookItem(new Item.Properties().stacksTo(1));
 
-    public Sc_qeusts(IEventBus modBus, ModContainer container) {
-        ITEMS.register(modBus);
-        modBus.addListener(QuestNetwork::register);
-        modBus.addListener(QuestTerritory::registerTickets);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                event.accept(QUEST_BOOK);
-            }
+    @Override
+    public void onInitialize() {
+        Registry.register(BuiltInRegistries.ITEM, id("quest_book"), QUEST_BOOK);
+        ItemGroupEvents.modifyEntriesEvent(TOOLS_AND_UTILITIES).register(entries -> entries.accept(QUEST_BOOK));
+        QuestSettings.SPEC.load();
+        QuestNetwork.register();
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> QuestServer.login(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> QuestServer.logout(handler.player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
+            if (!alive) QuestServer.respawn(player);
         });
-        container.registerConfig(ModConfig.Type.COMMON, QuestSettings.SPEC);
-        NeoForge.EVENT_BUS.addListener(QuestTerritory::started);
-        NeoForge.EVENT_BUS.addListener(QuestTerritory::tickLoads);
-        NeoForge.EVENT_BUS.addListener(QuestTerritory::onBreak);
-        NeoForge.EVENT_BUS.addListener(QuestTerritory::onPlace);
-        NeoForge.EVENT_BUS.addListener(QuestTerritory::onUse);
-        NeoForge.EVENT_BUS.addListener(QuestServer::tick);
-        NeoForge.EVENT_BUS.addListener(QuestServer::login);
-        NeoForge.EVENT_BUS.addListener(QuestServer::respawn);
-        NeoForge.EVENT_BUS.addListener(QuestServer::logout);
-        NeoForge.EVENT_BUS.addListener(QuestServer::crafted);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, QuestServer::killed);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            QuestClient.configure(container, modBus);
-        }
+        ServerLivingEntityEvents.AFTER_DEATH.register(QuestServer::killed);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 20 == 0) QuestSettings.SPEC.reloadIfChanged();
+            QuestTerritory.tickLoads(server);
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) QuestServer.tick(player);
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(QuestTerritory::started);
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) ->
+                !(player instanceof ServerPlayer serverPlayer) || QuestTerritory.canBreak(serverPlayer, pos));
     }
 
     public static ResourceLocation id(String path) {

@@ -7,7 +7,6 @@ import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -38,12 +37,12 @@ final class QuestRewardChoiceScreen extends QuestUiScreen {
             int index = i;
             var reward = quest.rewards().get(i);
             var item = QuestScreen.rewardStack(reward);
-            addRenderableWidget(Button.builder(tr("reward_item", reward.count(), item.getHoverName()), widget -> {
+            addRenderableWidget(QuestButton.themed(tr("reward_item", reward.count(), item.getHoverName()), widget -> {
                 QuestClient.send(QuestNetwork.Action.CLAIM, quest.id(), Integer.toString(index));
                 onClose();
             }).bounds(left, 33 + (i - offset) * 22, panel, 20).build(builder -> new QuestButton(builder, item)));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), widget -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.translatable("gui.back"), widget -> onClose())
                 .bounds(left + panel - 70, height - 24, 70, 18).build(QuestButton::new));
     }
 

@@ -60,9 +60,9 @@ final class QuestFtbImportScreen extends QuestUiScreen {
             updateButtons();
         });
         addRenderableWidget(directory);
-        inspect = addRenderableWidget(Button.builder(tr("ftb_read"), button -> inspect())
+        inspect = addRenderableWidget(QuestButton.themed(tr("ftb_read"), button -> inspect())
                 .bounds(left + panel - 78, 31, 78, 18).build(QuestButton::new));
-        refreshButton = addRenderableWidget(Button.builder(refreshLabel(), button -> {
+        refreshButton = addRenderableWidget(QuestButton.themed(refreshLabel(), button -> {
             refresh = !refresh;
             result = null;
             error = null;
@@ -72,13 +72,13 @@ final class QuestFtbImportScreen extends QuestUiScreen {
                 .build(QuestButton::new));
         int y = height - 25;
         int portion = (panel - 8) / 3;
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose()).bounds(left, y, portion, 18).build(QuestButton::new));
-        copy = addRenderableWidget(Button.builder(tr("ftb_report"), button -> {
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose()).bounds(left, y, portion, 18).build(QuestButton::new));
+        copy = addRenderableWidget(QuestButton.themed(tr("ftb_report"), button -> {
             if (result != null) {
                 minecraft.keyboardHandler.setClipboard(summary().getString() + "\n" + refreshed().getString() + "\n" + result.warnings().stream().map(Component::getString).collect(Collectors.joining("\n")));
             }
         }).bounds(left + portion + 4, y, portion, 18).build(QuestButton::new));
-        apply = addRenderableWidget(Button.builder(tr("ftb_apply"), button -> {
+        apply = addRenderableWidget(QuestButton.themed(tr("ftb_apply"), button -> {
             if (result != null) {
                 editor.acceptFtbImport(result.book());
                 onClose();

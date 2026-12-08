@@ -4,7 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import org.dseelis.sc_qeusts.mixin.client.ContainerScreenAccessor;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
@@ -74,8 +74,8 @@ public final class QuestViewerOverlay {
     private static Bounds besideSearch(Screen screen, Bounds search, int size) {
         int x = search.x;
         int y = search.y - size - 2;
-        if (screen instanceof AbstractContainerScreen<?> container
-                && search.x - size - 2 >= container.getGuiLeft() + container.getXSize()) {
+        if (screen instanceof ContainerScreenAccessor container
+                && search.x - size - 2 >= container.scQuests$getLeft() + container.scQuests$getWidth()) {
             x = search.x - size - 2;
             y = search.y + (search.height - size) / 2;
         } else if (y < 2) {

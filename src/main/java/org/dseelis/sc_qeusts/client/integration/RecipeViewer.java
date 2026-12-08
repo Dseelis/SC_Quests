@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ public final class RecipeViewer {
         }
 
         boolean isLoaded() {
-            return this != AUTO && ModList.get().isLoaded(mod);
+            return this != AUTO && FabricLoader.getInstance().isModLoaded(mod);
         }
     }
 

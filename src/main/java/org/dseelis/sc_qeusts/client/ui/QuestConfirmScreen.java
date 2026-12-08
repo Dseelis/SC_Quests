@@ -4,7 +4,6 @@ import org.dseelis.sc_qeusts.client.journal.QuestScreen;
 
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
@@ -27,9 +26,9 @@ public final class QuestConfirmScreen extends QuestUiScreen {
         int buttonWidth = (panel - 12) / 2;
         int left = (width - panel) / 2;
         int y = height / 2 + 46;
-        addRenderableWidget(Button.builder(CommonComponents.GUI_YES, button -> callback.accept(true))
+        addRenderableWidget(QuestButton.themed(CommonComponents.GUI_YES, button -> callback.accept(true))
                 .bounds(left, y, buttonWidth, 20).build(QuestButton::new));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_NO, button -> onClose())
+        addRenderableWidget(QuestButton.themed(CommonComponents.GUI_NO, button -> onClose())
                 .bounds(left + panel - buttonWidth, y, buttonWidth, 20).build(QuestButton::new));
     }
 

@@ -7,12 +7,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.UUID;
 
 final class QuestProgress extends SavedData {
-    private static final Factory<QuestProgress> FACTORY = new Factory<>(QuestProgress::new, QuestProgress::load);
+    private static final Factory<QuestProgress> FACTORY = new Factory<>(QuestProgress::new, QuestProgress::load, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     private final CompoundTag players;
     final QuestTeams teams;
 

@@ -47,7 +47,7 @@ final class QuestRewardGroups extends QuestUiScreen {
     }
 
     private Button button(String key, int y, Runnable action) {
-        return addRenderableWidget(Button.builder(tr(key), button -> action.run())
+        return addRenderableWidget(QuestButton.themed(tr(key), button -> action.run())
                 .bounds(left, top + y, panel, 18).build(QuestButton::new));
     }
 

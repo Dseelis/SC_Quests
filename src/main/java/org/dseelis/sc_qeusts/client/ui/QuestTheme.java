@@ -5,7 +5,7 @@ import org.dseelis.sc_qeusts.client.QuestClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.dseelis.sc_qeusts.config.QuestConfig;
 
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -165,23 +165,19 @@ public final class QuestTheme {
     }
 
     public static final class Options {
-        public final ModConfigSpec.EnumValue<Preset> preset;
-        public final Map<Color, ModConfigSpec.ConfigValue<String>> colors = new EnumMap<>(Color.class);
-        public final Map<Icon, ModConfigSpec.ConfigValue<String>> icons = new EnumMap<>(Icon.class);
+        public final QuestConfig.Value<Preset> preset;
+        public final Map<Color, QuestConfig.Value<String>> colors = new EnumMap<>(Color.class);
+        public final Map<Icon, QuestConfig.Value<String>> icons = new EnumMap<>(Icon.class);
 
-        public Options(ModConfigSpec.Builder builder) {
-            builder.push("appearance");
-            preset = builder.defineEnum("theme", Preset.GRUVEBOX);
-            builder.push("colors");
+        public Options(QuestConfig config) {
+            preset = config.enumeration("appearance.theme", Preset.GRUVEBOX);
             for (Color color : Color.values()) {
-                colors.put(color, builder.define(color.key(), encode(color.gruvebox),
-                        value -> value instanceof String text && HEX.matcher(text).matches()));
+                colors.put(color, config.string("appearance.colors." + color.key(), encode(color.gruvebox),
+                        text -> HEX.matcher(text).matches()));
             }
-            builder.pop().push("icons");
             for (Icon icon : Icon.values()) {
-                icons.put(icon, builder.define(icon.key(), "", value -> value instanceof String text && validIcon(text)));
+                icons.put(icon, config.string("appearance.icons." + icon.key(), "", QuestTheme::validIcon));
             }
-            builder.pop(2);
         }
     }
 

@@ -9,7 +9,7 @@ import net.minecraft.nbt.SnbtPrinterTagVisitor;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.fml.loading.FMLPaths;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -37,7 +37,7 @@ public final class QuestCatalog {
     private record GroupFile(int order, QuestBook.RewardGroup group) {}
 
     public static Path path() {
-        return FMLPaths.CONFIGDIR.get().resolve("sc_quests").resolve("catalog");
+        return FabricLoader.getInstance().getConfigDir().resolve("sc_quests").resolve("catalog");
     }
 
     public static Path source(MinecraftServer server) {

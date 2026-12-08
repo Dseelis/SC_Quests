@@ -5,8 +5,11 @@ import org.dseelis.sc_qeusts.client.journal.QuestScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.function.Function;
 
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 
@@ -37,7 +40,8 @@ public final class QuestButton extends Button {
     }
 
     private QuestButton(Builder builder, QuestTheme.Icon icon, boolean iconOnly, ItemStack item, int iconTint) {
-        super(builder);
+        super(builder.x, builder.y, builder.width, builder.height, builder.message, builder.onPress, DEFAULT_NARRATION);
+        setTooltip(builder.tooltip);
         this.icon = icon;
         this.iconOnly = iconOnly;
         this.item = item;
@@ -47,6 +51,42 @@ public final class QuestButton extends Button {
     public static QuestButton editorToggle(Builder builder, boolean selected) {
         return new QuestButton(builder, QuestTheme.Icon.EDITOR, true, ItemStack.EMPTY,
                 selected ? 0xF8BD1C : 0xDBDBDB);
+    }
+
+    public static Builder themed(Component message, OnPress onPress) {
+        return new Builder(message, onPress);
+    }
+
+    public static final class Builder {
+        private final Component message;
+        private final OnPress onPress;
+        private int x;
+        private int y;
+        private int width;
+        private int height;
+        private Tooltip tooltip;
+
+        private Builder(Component message, OnPress onPress) {
+            this.message = message;
+            this.onPress = onPress;
+        }
+
+        public Builder bounds(int x, int y, int width, int height) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+            return this;
+        }
+
+        public Builder tooltip(Tooltip tooltip) {
+            this.tooltip = tooltip;
+            return this;
+        }
+
+        public QuestButton build(Function<Builder, QuestButton> factory) {
+            return factory.apply(this);
+        }
     }
 
     @Override

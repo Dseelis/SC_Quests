@@ -12,7 +12,6 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -72,14 +71,14 @@ final class QuestEditorFields extends QuestUiScreen {
             int labelWidth = spacing < 28 ? Math.min(112, panel / 3) : 0;
             int inputY = y + (labelWidth == 0 ? 10 : 0);
             if (field.picker == Picker.TOGGLE || field.picker == Picker.REWARD_MODE) {
-                addRenderableWidget(Button.builder(toggleLabel(index), button -> {
+                addRenderableWidget(QuestButton.themed(toggleLabel(index), button -> {
                     values.set(index, Boolean.toString(!Boolean.parseBoolean(values.get(index))));
                     button.setMessage(toggleLabel(index));
                 }).bounds(left + labelWidth, inputY, panel - labelWidth, 17).build(QuestButton::new));
                 continue;
             }
             if (field.picker == Picker.LAYER) {
-                addRenderableWidget(Button.builder(layerLabel(index), button -> {
+                addRenderableWidget(QuestButton.themed(layerLabel(index), button -> {
                     var layers = QuestBook.MarkerLayer.values();
                     var layer = QuestBook.MarkerLayer.valueOf(values.get(index));
                     values.set(index, layers[(layer.ordinal() + 1) % layers.length].name());
@@ -95,11 +94,11 @@ final class QuestEditorFields extends QuestUiScreen {
             input.setResponder(value -> values.set(index, value));
             addRenderableWidget(input);
             if (field.picker == Picker.COLOR) {
-                addRenderableWidget(Button.builder(tr("color_wheel"), button ->
+                addRenderableWidget(QuestButton.themed(tr("color_wheel"), button ->
                         minecraft.setScreen(new QuestColorPicker(this, values.get(index), hex -> values.set(index, hex))))
                         .bounds(right - pickerWidth + 3, inputY - 1, pickerWidth - 3, 18).build(QuestButton::new));
             } else if (field.picker != Picker.NONE) {
-                addRenderableWidget(Button.builder(tr("picker.choose"), button -> {
+                addRenderableWidget(QuestButton.themed(tr("picker.choose"), button -> {
                             Screen picker = field.picker == Picker.TEXTURE ? new QuestTexturePicker(this, selected -> values.set(index, selected))
                                     : new QuestItemPicker(this, values.get(index), field.picker == Picker.ITEM_OR_TAG, selected -> values.set(index, selected));
                             minecraft.setScreen(picker);
@@ -111,10 +110,10 @@ final class QuestEditorFields extends QuestUiScreen {
             }
         }
         int y = bottom - 24;
-        addRenderableWidget(Button.builder(tr("apply"), button -> accept()).bounds(right - 68, y, 68, 18).build(QuestButton::new));
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose()).bounds(right - 140, y, 68, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.BACK)));
+        addRenderableWidget(QuestButton.themed(tr("apply"), button -> accept()).bounds(right - 68, y, 68, 18).build(QuestButton::new));
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose()).bounds(right - 140, y, 68, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.BACK)));
         if (delete != null) {
-            addRenderableWidget(Button.builder(tr("delete"), button -> delete.run()).bounds(left, y, 78, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.DELETE)));
+            addRenderableWidget(QuestButton.themed(tr("delete"), button -> delete.run()).bounds(left, y, 78, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.DELETE)));
         }
     }
 

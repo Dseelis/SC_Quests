@@ -6,7 +6,6 @@ import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -59,7 +58,7 @@ public final class QuestTexturePicker extends QuestUiScreen {
         });
         addRenderableWidget(search);
         setInitialFocus(search);
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                 .bounds(left + columns * CELL - 68, gridTop() + rows * CELL + 5, 68, 18).build(QuestButton::new));
         filter();
     }

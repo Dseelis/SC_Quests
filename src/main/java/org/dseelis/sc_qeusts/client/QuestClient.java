@@ -1,6 +1,5 @@
 package org.dseelis.sc_qeusts.client;
 
-import org.dseelis.sc_qeusts.client.config.QuestConfigScreen;
 import org.dseelis.sc_qeusts.client.editor.QuestEditorScreen;
 import org.dseelis.sc_qeusts.client.integration.QuestInventoryShortcut;
 import org.dseelis.sc_qeusts.client.integration.QuestViewerOverlay;
@@ -12,49 +11,45 @@ import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestCompletionToast;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
-import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.dseelis.sc_qeusts.Sc_qeusts;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.config.QuestConfig;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.lwjgl.glfw.GLFW;
 
-public final class QuestClient {
-    public static final KeyMapping OPEN = new KeyMapping("key.sc_qeusts.open", KeyConflictContext.IN_GAME,
+public final class QuestClient implements ClientModInitializer {
+    public static final KeyMapping OPEN = new KeyMapping("key.sc_qeusts.open",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.sc_qeusts");
-    private static final ModConfigSpec CONFIG;
-    public static final ModConfigSpec.EnumValue<RecipeViewer.Viewer> VIEWER;
-    public static final ModConfigSpec.BooleanValue SHOW_INVENTORY;
-    public static final ModConfigSpec.BooleanValue JOURNEYMAP_TERRITORY;
+    private static final QuestConfig CONFIG = new QuestConfig("client");
+    public static final QuestConfig.Value<RecipeViewer.Viewer> VIEWER;
+    public static final QuestConfig.Value<Boolean> SHOW_INVENTORY;
+    public static final QuestConfig.Value<Boolean> JOURNEYMAP_TERRITORY;
     public static final QuestTheme.Options THEME;
-    public static final ModConfigSpec.IntValue CHAPTER_WIDTH;
-    public static final ModConfigSpec.IntValue DETAIL_WIDTH;
-    public static final ModConfigSpec.IntValue EDITOR_SIDEBAR_WIDTH;
+    public static final QuestConfig.Value<Integer> CHAPTER_WIDTH;
+    public static final QuestConfig.Value<Integer> DETAIL_WIDTH;
+    public static final QuestConfig.Value<Integer> EDITOR_SIDEBAR_WIDTH;
     private static QuestScreen journal;
     private static Screen recipeParent;
     private static boolean recipesFromJournal;
@@ -64,52 +59,34 @@ public final class QuestClient {
     private static final QuestNetwork.SnapshotReader SNAPSHOTS = new QuestNetwork.SnapshotReader();
 
     static {
-        var builder = new ModConfigSpec.Builder();
-        VIEWER = builder.comment("Recipe viewer used by the quest journal.")
-                .defineEnum("recipeViewer", RecipeViewer.Viewer.AUTO);
-        SHOW_INVENTORY = builder.define("showInventoryButton", true);
-        JOURNEYMAP_TERRITORY = builder.comment("Show claimed chunks in JourneyMap when available.").define("journeyMapTerritory", true);
-        THEME = new QuestTheme.Options(builder);
-        builder.push("layout");
-        CHAPTER_WIDTH = builder.defineInRange("chapterWidth", 0, 0, 4096);
-        DETAIL_WIDTH = builder.defineInRange("detailWidth", 0, 0, 4096);
-        EDITOR_SIDEBAR_WIDTH = builder.defineInRange("editorChapterWidth", 0, 0, 4096);
-        builder.pop();
-        CONFIG = builder.build();
+        VIEWER = CONFIG.enumeration("recipeViewer", RecipeViewer.Viewer.AUTO);
+        SHOW_INVENTORY = CONFIG.bool("showInventoryButton", true);
+        JOURNEYMAP_TERRITORY = CONFIG.bool("journeyMapTerritory", true);
+        THEME = new QuestTheme.Options(CONFIG);
+        CHAPTER_WIDTH = CONFIG.integer("layout.chapterWidth", 0, 0, 4096);
+        DETAIL_WIDTH = CONFIG.integer("layout.detailWidth", 0, 0, 4096);
+        EDITOR_SIDEBAR_WIDTH = CONFIG.integer("layout.editorChapterWidth", 0, 0, 4096);
     }
 
-    public static void configure(ModContainer container, IEventBus modBus) {
-        container.registerConfig(ModConfig.Type.CLIENT, CONFIG);
-        if (ModList.get().isLoaded("cloth_config")) {
-            container.registerExtensionPoint(IConfigScreenFactory.class,
-                    (mod, parent) -> QuestConfigScreen.create(parent));
-        }
-        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN));
-        modBus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) manager -> QuestTheme.clearTextures()));
-        NeoForge.EVENT_BUS.addListener(QuestClient::tooltip);
-        NeoForge.EVENT_BUS.addListener(QuestClient::tick);
-        NeoForge.EVENT_BUS.addListener(QuestClient::renderTracker);
-        NeoForge.EVENT_BUS.addListener(QuestInventoryShortcut::init);
+    @Override
+    public void onInitializeClient() {
+        CONFIG.load();
+        QuestClientPackets.register();
+        KeyBindingHelper.registerKeyBinding(OPEN);
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
+            @Override public ResourceLocation getFabricId() { return Sc_qeusts.id("textures"); }
+            @Override public void onResourceManagerReload(ResourceManager manager) { QuestTheme.clearTextures(); }
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(QuestClient::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> logout());
+        HudRenderCallback.EVENT.register((graphics, delta) -> renderTracker(graphics));
+        ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> QuestInventoryShortcut.init(screen));
         QuestInventoryShortcut.registerFtbSidebar();
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, QuestInventoryShortcut::render);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, QuestInventoryShortcut::click);
-        NeoForge.EVENT_BUS.addListener(QuestClient::opening);
-        NeoForge.EVENT_BUS.addListener(QuestClient::logout);
-    }
-
-    private static void tooltip(RenderTooltipEvent.Color event) {
-        if (Minecraft.getInstance().screen instanceof QuestUiScreen) {
-            event.setBackground(QuestTheme.Color.TOOLTIP_BACKGROUND.value());
-            int border = QuestTheme.Color.TOOLTIP_BORDER.value();
-            event.setBorderStart(border);
-            event.setBorderEnd(border);
-        }
     }
 
     public static void send(QuestNetwork.Action action, String quest, String task) {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(new QuestNetwork.Request(action, quest, task));
+            QuestClientPackets.send(new QuestNetwork.Request(action, quest, task));
         }
     }
 
@@ -168,7 +145,7 @@ public final class QuestClient {
 
     public static void open(Screen previous) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null && minecraft.getConnection() != null) {
+        if (minecraft.player != null && minecraft.getConnection() != null && QuestClientPackets.available()) {
             recipeParent = null;
             recipesFromJournal = false;
             QuestScreen cached = journal;
@@ -181,13 +158,12 @@ public final class QuestClient {
         }
     }
 
-    private static void tick(ClientTickEvent.Post event) {
+    private static void tick(Minecraft minecraft) {
         TerritoryOverlay.tick();
         boolean pressed = false;
         while (OPEN.consumeClick()) {
             pressed = true;
         }
-        Minecraft minecraft = Minecraft.getInstance();
         if (pressed && minecraft.screen == null) {
             open(null);
         }
@@ -211,7 +187,7 @@ public final class QuestClient {
         Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, icon));
     }
 
-    private static void renderTracker(RenderGuiEvent.Post event) {
+    private static void renderTracker(GuiGraphics graphics) {
         var minecraft = Minecraft.getInstance();
         if (pinned == null || lastTrackedView == null || minecraft.options.hideGui || minecraft.screen != null) {
             return;
@@ -224,7 +200,6 @@ public final class QuestClient {
         if (quest == null) {
             return;
         }
-        var graphics = event.getGuiGraphics();
         int panel = Math.min(graphics.guiWidth() / 2, 188);
         int right = graphics.guiWidth() - 8;
         int left = right - panel;
@@ -257,20 +232,19 @@ public final class QuestClient {
     }
 
     public static boolean canShowInventoryShortcut(Screen screen) {
-        return isPlayerInventory(screen) && screen != recipeParent && SHOW_INVENTORY.get();
+        return isPlayerInventory(screen) && screen != recipeParent && SHOW_INVENTORY.get() && QuestClientPackets.available();
     }
 
-    private static void opening(ScreenEvent.Opening event) {
-        if (recipeParent != null && event.getNewScreen() == recipeParent && event.getCurrentScreen() != journal) {
-            event.setNewScreen(journal);
+    public static Screen opening(Screen requested, Screen current) {
+        if (recipeParent != null && requested == recipeParent && current != journal) {
+            requested = journal;
             recipeParent = null;
         }
-        if (!QuestViewerOverlay.isRecipeScreen(event.getNewScreen())) {
-            recipesFromJournal = false;
-        }
+        if (!QuestViewerOverlay.isRecipeScreen(requested)) recipesFromJournal = false;
+        return requested;
     }
 
-    private static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    private static void logout() {
         TerritoryOverlay.clear();
         journal = null;
         pinned = null;

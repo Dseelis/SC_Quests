@@ -2,7 +2,6 @@ package org.dseelis.sc_qeusts.client.editor;
 
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
@@ -33,9 +32,9 @@ final class QuestColorPicker extends QuestUiScreen {
         cy = height / 2 - 8;
         radius = Math.max(16, Math.min(52, (Math.min(width, height) - 55) / 2));
         int y = cy + radius + 11;
-        addRenderableWidget(Button.builder(tr("back"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(tr("back"), button -> onClose())
                 .bounds(cx - 70, y, 68, 18).build(QuestButton::new));
-        addRenderableWidget(Button.builder(tr("apply"), button -> {
+        addRenderableWidget(QuestButton.themed(tr("apply"), button -> {
             apply.accept("%06X".formatted(color(hsv[0], hsv[1], hsv[2]) & 0xFFFFFF));
             onClose();
         }).bounds(cx + 2, y, 68, 18).build(QuestButton::new));

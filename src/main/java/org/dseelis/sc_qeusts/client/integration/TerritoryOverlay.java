@@ -2,7 +2,7 @@ package org.dseelis.sc_qeusts.client.integration;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.dseelis.sc_qeusts.client.QuestClient;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
@@ -48,7 +48,7 @@ public final class TerritoryOverlay {
             if (requested != null && !requested.dimension().equals(area.dimension())) overlay.clear();
             requested = area;
             ticks = 0;
-            PacketDistributor.sendToServer(new TerritoryNetwork.Request(TerritoryNetwork.Action.OVERLAY,
+            QuestClientPackets.send(new TerritoryNetwork.Request(TerritoryNetwork.Action.OVERLAY,
                     area.dimension(), area.x(), area.z(), ""));
         }
     }

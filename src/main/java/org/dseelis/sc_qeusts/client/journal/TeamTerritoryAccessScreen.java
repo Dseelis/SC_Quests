@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
@@ -41,15 +41,15 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
         top = (height - 134) / 2;
         controls.clear();
         locks.clear();
-        addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.literal("×"), button -> onClose())
                 .bounds(left + panel - 18, top + 5, 18, 18).tooltip(Tooltip.create(tr("close")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
         for (var permission : TerritoryNetwork.Permission.values()) {
             int y = top + 40 + permission.ordinal() * 22;
-            controls.put(permission, addRenderableWidget(Button.builder(tr("permission_" + permission.key()), button -> {
+            controls.put(permission, addRenderableWidget(QuestButton.themed(tr("permission_" + permission.key()), button -> {
                 if (access != null) send(permission.ordinal(), (access.allowed() & permission.mask()) == 0, false);
             }).bounds(left, y, panel, 18).build(QuestButton::new)));
-            locks.put(permission, addRenderableWidget(Button.builder(tr("lock_permission"), button -> {
+            locks.put(permission, addRenderableWidget(QuestButton.themed(tr("lock_permission"), button -> {
                 if (access != null) send(permission.ordinal(), (access.teamLocks() & permission.mask()) == 0, true);
             }).bounds(left + panel - 99, y, 99, 18).build(QuestButton::new)));
         }
@@ -66,7 +66,7 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
 
     private void send(int permission, boolean value, boolean lock) {
         if (minecraft.getConnection() != null) {
-            PacketDistributor.sendToServer(new TerritoryNetwork.AccessRequest(team, permission, value, lock));
+            QuestClientPackets.send(new TerritoryNetwork.AccessRequest(team, permission, value, lock));
         }
     }
 

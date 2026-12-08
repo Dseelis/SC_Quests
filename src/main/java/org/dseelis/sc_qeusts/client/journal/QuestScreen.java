@@ -126,23 +126,23 @@ public final class QuestScreen extends QuestUiScreen {
         int chapterWidth = chapterPref == 0 ? Mth.clamp(width / 5, 58, 116) - MARGIN : chapterPref;
         chapterRight = Mth.clamp(MARGIN + chapterWidth, MARGIN + 52, detailLeft - 55);
         bottom = height - 23;
-        addRenderableWidget(Button.builder(Component.literal("×"), widget -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.literal("×"), widget -> onClose())
                 .bounds(width - 29, 9, 21, 18).tooltip(Tooltip.create(tr("close"))).build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
-        preferencesButton = addRenderableWidget(Button.builder(tr("preferences"), widget -> minecraft.setScreen(new QuestPreferencesScreen(this)))
+        preferencesButton = addRenderableWidget(QuestButton.themed(tr("preferences"), widget -> minecraft.setScreen(new QuestPreferencesScreen(this)))
                 .bounds(width - 54, 9, 21, 18).tooltip(Tooltip.create(tr("preferences")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.SETTINGS, true)));
-        teamButton = addRenderableWidget(Button.builder(teamLabel(), widget -> minecraft.setScreen(new TeamScreen(this)))
+        teamButton = addRenderableWidget(QuestButton.themed(teamLabel(), widget -> minecraft.setScreen(new TeamScreen(this)))
                 .bounds(width - 168, 9, 84, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.TEAM)));
-        searchButton = addRenderableWidget(Button.builder(tr("search"), widget -> openSearch())
+        searchButton = addRenderableWidget(QuestButton.themed(tr("search"), widget -> openSearch())
                 .bounds(width - 193, 9, 21, 18).tooltip(Tooltip.create(tr("search")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.SEARCH, true)));
-        editorButton = addRenderableWidget(Button.builder(tr("editor_button"), widget -> {
+        editorButton = addRenderableWidget(QuestButton.themed(tr("editor_button"), widget -> {
             if (canOpenEditor()) {
                 minecraft.setScreen(new QuestEditorScreen(this, editorView));
             }
         }).bounds(width - 54, 9, 21, 18).tooltip(Tooltip.create(tr("editor_button")))
                 .build(builder -> QuestButton.editorToggle(builder, false)));
-        claimAllButton = addRenderableWidget(Button.builder(tr("claim_all"), widget ->
+        claimAllButton = addRenderableWidget(QuestButton.themed(tr("claim_all"), widget ->
                         QuestClient.send(QuestNetwork.Action.CLAIM_ALL, "", ""))
                 .bounds(width - 79, 9, 21, 18).tooltip(Tooltip.create(tr("claim_all")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLAIM_ALL, true)));

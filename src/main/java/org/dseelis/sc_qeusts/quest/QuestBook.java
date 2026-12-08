@@ -14,8 +14,9 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -715,7 +716,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
     }
 
     public static Optional<HolderSet.Named<Item>> itemTag(String value) {
-        return BuiltInRegistries.ITEM.getTag(ItemTags.create(ResourceLocation.parse(value.substring(1))));
+        return BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, ResourceLocation.parse(value.substring(1))));
     }
 
     public static boolean validItem(String value) {

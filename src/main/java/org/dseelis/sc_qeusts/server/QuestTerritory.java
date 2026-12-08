@@ -7,21 +7,15 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
-import net.neoforged.neoforge.common.world.chunk.TicketController;
-import net.neoforged.neoforge.common.world.chunk.TicketHelper;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.dseelis.sc_qeusts.Sc_qeusts;
 import org.dseelis.sc_qeusts.config.QuestSettings;
+import org.dseelis.sc_qeusts.network.QuestNetwork;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,8 +28,9 @@ import java.util.Set;
 import static org.dseelis.sc_qeusts.network.TerritoryNetwork.*;
 
 public final class QuestTerritory extends SavedData {
-    private static final Factory<QuestTerritory> FACTORY = new Factory<>(QuestTerritory::new, QuestTerritory::load);
-    private static final TicketController TICKETS = new TicketController(Sc_qeusts.id("territory"), QuestTerritory::validateTickets);
+    private static final Factory<QuestTerritory> FACTORY = new Factory<>(QuestTerritory::new, QuestTerritory::load, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    private static final TicketType<ChunkPos> LOADED = TicketType.create(
+            "sc_qeusts_territory", Comparator.comparingLong(ChunkPos::toLong));
     private static final TicketType<ChunkPos> WARMUP = TicketType.create(
             "sc_qeusts_territory_warmup", Comparator.comparingLong(ChunkPos::toLong));
     private static final int CONCURRENT_WARMUPS = 4;
@@ -48,6 +43,7 @@ public final class QuestTerritory extends SavedData {
     private final Map<String, Integer> forced = new HashMap<>();
     private final LinkedHashMap<Position, ServerLevel> pending = new LinkedHashMap<>();
     private final Map<Position, ServerLevel> warming = new LinkedHashMap<>();
+    private final Map<ResourceLocation, Set<Long>> loaded = new HashMap<>();
     private int totalForced;
     private boolean loadingEnabled;
 
@@ -105,16 +101,27 @@ public final class QuestTerritory extends SavedData {
         setDirty();
     }
 
-    public static void registerTickets(RegisterTicketControllersEvent event) {
-        event.register(TICKETS);
+    private void ticket(ServerLevel level, ChunkPos pos, boolean load) {
+        var dimension = level.dimension().location();
+        if (load) {
+            level.getChunkSource().addRegionTicket(LOADED, pos, TICKET_DISTANCE, pos);
+            loaded.computeIfAbsent(dimension, key -> new HashSet<>()).add(pos.toLong());
+        } else {
+            level.getChunkSource().removeRegionTicket(LOADED, pos, TICKET_DISTANCE, pos);
+            loaded.computeIfPresent(dimension, (key, chunks) -> {
+                chunks.remove(pos.toLong());
+                return chunks.isEmpty() ? null : chunks;
+            });
+        }
     }
 
-    private static BlockPos ticketOwner(ChunkPos pos) {
-        return pos.getWorldPosition();
+    public static boolean hasLoadedChunks(ServerLevel level) {
+        return get(level.getServer()).loaded.containsKey(level.dimension().location());
     }
 
-    private static void ticket(ServerLevel level, ChunkPos pos, boolean load) {
-        TICKETS.forceChunk(level, ticketOwner(pos), pos.x, pos.z, load, true);
+    public static boolean isLoaded(ServerLevel level, ChunkPos pos) {
+        var chunks = get(level.getServer()).loaded.get(level.dimension().location());
+        return chunks != null && chunks.contains(pos.toLong());
     }
 
     private void startLoading(ServerLevel level, Position position) {
@@ -133,8 +140,7 @@ public final class QuestTerritory extends SavedData {
         ticket(level, pos, false);
     }
 
-    public static void tickLoads(ServerTickEvent.Post event) {
-        var server = event.getServer();
+    public static void tickLoads(MinecraftServer server) {
         var territory = get(server);
         territory.applyLoadingSettings(server);
         territory.promoteLoads();
@@ -160,25 +166,7 @@ public final class QuestTerritory extends SavedData {
         }
     }
 
-    private static void validateTickets(ServerLevel level, TicketHelper tickets) {
-        var server = level.getServer();
-        var state = get(server);
-        var teams = QuestProgress.get(server).teams;
-        var dimension = level.dimension().location();
-        tickets.getBlockTickets().forEach((owner, sets) -> {
-            sets.nonTicking().forEach((long chunk) -> tickets.removeTicket(owner, chunk, false));
-            sets.ticking().forEach((long chunk) -> {
-                Claim claim = state.claims.get(new Position(dimension, chunk));
-                if (!forceEnabled() || claim == null || !claim.forced() || teams.named(claim.team()) == null
-                        || !owner.equals(ticketOwner(new ChunkPos(chunk)))) {
-                    tickets.removeTicket(owner, chunk, true);
-                }
-            });
-        });
-    }
-
-    public static void started(ServerStartedEvent event) {
-        var server = event.getServer();
+    public static void started(MinecraftServer server) {
         var state = get(server);
         var teams = QuestProgress.get(server).teams;
         for (String name : Set.copyOf(state.byTeam.keySet())) {
@@ -233,7 +221,7 @@ public final class QuestTerritory extends SavedData {
         boolean operator = QuestServer.canEdit(player);
         if (!read) {
             Result result = territory.change(player, request, teams, team, operator);
-            PacketDistributor.sendToPlayer(player, new Notice(result.name().toLowerCase(java.util.Locale.ROOT)));
+            QuestNetwork.send(player, new Notice(result.name().toLowerCase(java.util.Locale.ROOT)));
             return;
         }
         String own = team == null ? "" : team.name;
@@ -248,7 +236,7 @@ public final class QuestTerritory extends SavedData {
                 }
             }
         }
-        PacketDistributor.sendToPlayer(player, new View(request.dimension(), request.x(), request.z(), own, operator,
+        QuestNetwork.send(player, new View(request.dimension(), request.x(), request.z(), own, operator,
                 team != null && team.owner().equals(player.getUUID()), territory.count(own), territory.forced.getOrDefault(own, 0),
                 limits, overlay, tiles));
     }
@@ -324,7 +312,7 @@ public final class QuestTerritory extends SavedData {
         boolean operator = QuestServer.canEdit(player);
         var team = request.team().isBlank() ? own : progress.teams.named(request.team().strip());
         if (team == null || team != own && !operator) {
-            PacketDistributor.sendToPlayer(player, new Access("", 0, 0, 0, false, operator));
+            QuestNetwork.send(player, new Access("", 0, 0, 0, false, operator));
             return;
         }
         boolean canManage = operator || team.owner().equals(player.getUUID());
@@ -333,9 +321,9 @@ public final class QuestTerritory extends SavedData {
             int mask = permission.mask();
             boolean serverLocked = QuestSettings.TERRITORY_ACCESS.get(permission).get() != QuestSettings.AccessPolicy.TEAM;
             if (!canManage || request.lock() && !operator) {
-                PacketDistributor.sendToPlayer(player, new Notice("denied"));
+                QuestNetwork.send(player, new Notice("denied"));
             } else if (serverLocked || !operator && (team.visitorLocks & mask) != 0) {
-                PacketDistributor.sendToPlayer(player, new Notice("access_locked"));
+                QuestNetwork.send(player, new Notice("access_locked"));
             } else {
                 if (request.lock()) {
                     int updated = setPermission(team.visitorLocks, mask, request.value());
@@ -354,7 +342,7 @@ public final class QuestTerritory extends SavedData {
             if (allows(team, permission)) allowed |= permission.mask();
             if (QuestSettings.TERRITORY_ACCESS.get(permission).get() != QuestSettings.AccessPolicy.TEAM) locked |= permission.mask();
         }
-        PacketDistributor.sendToPlayer(player, new Access(team.name, allowed, locked, team.visitorLocks, canManage, operator));
+        QuestNetwork.send(player, new Access(team.name, allowed, locked, team.visitorLocks, canManage, operator));
     }
 
     private static int setPermission(int flags, int mask, boolean enabled) {
@@ -380,22 +368,15 @@ public final class QuestTerritory extends SavedData {
         return owner != null && owner != teams.team(player.getUUID()) && !allows(owner, permission);
     }
 
-    public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer player && denied(player, event.getPos(), Permission.BREAK)) event.setCanceled(true);
+    public static boolean canBreak(ServerPlayer player, BlockPos pos) {
+        return !denied(player, pos, Permission.BREAK);
     }
 
-    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (event instanceof BlockEvent.EntityMultiPlaceEvent multiple) {
-            if (multiple.getReplacedBlockSnapshots().stream().anyMatch(snapshot -> denied(player, snapshot.getPos(), Permission.PLACE))) {
-                event.setCanceled(true);
-            }
-        } else if (denied(player, event.getPos(), Permission.PLACE)) {
-            event.setCanceled(true);
-        }
+    public static boolean canPlace(ServerPlayer player, BlockPos pos) {
+        return !denied(player, pos, Permission.PLACE);
     }
 
-    public static void onUse(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player && denied(player, event.getPos(), Permission.USE)) event.setCanceled(true);
+    public static boolean canUse(ServerPlayer player, BlockPos pos) {
+        return !denied(player, pos, Permission.USE);
     }
 }

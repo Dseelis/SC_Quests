@@ -10,7 +10,7 @@ import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.dseelis.sc_qeusts.config.QuestConfig;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -58,7 +58,7 @@ public final class QuestConfigScreen {
         }
     }
 
-    private static void limit(ConfigCategory category, ConfigEntryBuilder entries, String key, ModConfigSpec.IntValue setting) {
+    private static void limit(ConfigCategory category, ConfigEntryBuilder entries, String key, QuestConfig.Value<Integer> setting) {
         category.addEntry(entries.startIntField(territoryText(key), setting.get()).setMin(0)
                 .setDefaultValue(setting.getDefault()).setSaveConsumer(setting::set).build());
     }
@@ -106,7 +106,7 @@ public final class QuestConfigScreen {
     }
 
     private static void toggle(ConfigCategory category, ConfigEntryBuilder entries,
-                               String key, ModConfigSpec.BooleanValue value) {
+                               String key, QuestConfig.Value<Boolean> value) {
         category.addEntry(entries.startBooleanToggle(Component.translatable("config.sc_qeusts." + key), value.get())
                 .setDefaultValue(value.getDefault()).setSaveConsumer(value::set).build());
     }

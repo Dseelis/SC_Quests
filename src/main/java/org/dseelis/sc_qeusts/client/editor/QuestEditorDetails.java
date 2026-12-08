@@ -234,12 +234,12 @@ final class QuestEditorDetails extends QuestUiScreen {
                     QuestBook.TaskType type = types[i];
                     int column = i % 2;
                     int row = i / 2;
-                    addRenderableWidget(Button.builder(typeName(type), b -> {
+                    addRenderableWidget(QuestButton.themed(typeName(type), b -> {
                         minecraft.setScreen(returnTo);
                         taskForm(at, type);
                     }).bounds(x + column * (panel / 2 + 2), y + row * 20, panel / 2 - 2, 18).build(QuestButton::new));
                 }
-                addRenderableWidget(Button.builder(tr("back"), b -> onClose())
+                addRenderableWidget(QuestButton.themed(tr("back"), b -> onClose())
                         .bounds(x + panel - 74, top + 176, 74, 18).build(QuestButton::new));
             }
 
@@ -529,7 +529,7 @@ final class QuestEditorDetails extends QuestUiScreen {
     }
 
     private Button button(Component label, int x, int y, int width, Runnable action) {
-        return addRenderableWidget(Button.builder(label, button -> action.run()).bounds(x, dialogTop + y, width, 18)
+        return addRenderableWidget(QuestButton.themed(label, button -> action.run()).bounds(x, dialogTop + y, width, 18)
                 .tooltip(Tooltip.create(label)).build(QuestButton::new));
     }
 

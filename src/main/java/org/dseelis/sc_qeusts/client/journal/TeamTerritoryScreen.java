@@ -12,7 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.network.QuestClientPackets;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
@@ -65,23 +65,23 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     protected void init() {
         if (minecraft.player != null && dimension == null) centerOnPlayer();
         layout();
-        addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.literal("×"), button -> onClose())
                 .bounds(width - 29, 9, 21, 18).tooltip(Tooltip.create(tr("close")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
-        addRenderableWidget(Button.builder(tr("center"), button -> centerOnPlayer())
+        addRenderableWidget(QuestButton.themed(tr("center"), button -> centerOnPlayer())
                 .bounds(width - 134, 9, 101, 18).build(QuestButton::new));
-        access = addRenderableWidget(Button.builder(tr("access"), button -> openAccess())
+        access = addRenderableWidget(QuestButton.themed(tr("access"), button -> openAccess())
                 .bounds(width - 231, 9, 93, 18).build(QuestButton::new));
         int footer = height - 25;
         int buttonWidth = (width - 28) / 3;
-        claim = addRenderableWidget(Button.builder(tr("claim"), button -> {
+        claim = addRenderableWidget(QuestButton.themed(tr("claim"), button -> {
             if (selected != null) change(selectedTile() == null ? Action.CLAIM : Action.RELEASE);
         }).bounds(8, footer, buttonWidth, 18).build(QuestButton::new));
-        force = addRenderableWidget(Button.builder(tr("force"), button -> {
+        force = addRenderableWidget(QuestButton.themed(tr("force"), button -> {
             Tile tile = selectedTile();
             if (tile != null) change(tile.forced() ? Action.UNFORCE : Action.FORCE);
         }).bounds(12 + buttonWidth, footer, buttonWidth, 18).build(QuestButton::new));
-        transfer = addRenderableWidget(Button.builder(tr("transfer"), button -> change(Action.TRANSFER))
+        transfer = addRenderableWidget(QuestButton.themed(tr("transfer"), button -> change(Action.TRANSFER))
                 .bounds(16 + 2 * buttonWidth, footer, buttonWidth, 18).build(QuestButton::new));
         targetTeam = addRenderableWidget(new QuestEditBox(font, 8, height - 48, width - 16, 17, tr("target_team")));
         targetTeam.setMaxLength(24);
@@ -125,7 +125,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void send(Action action, int x, int z, String team) {
         if (dimension != null && minecraft.getConnection() != null) {
-            PacketDistributor.sendToServer(new Request(action, dimension, x, z, team));
+            QuestClientPackets.send(new Request(action, dimension, x, z, team));
         }
     }
 

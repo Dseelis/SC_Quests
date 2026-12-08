@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "sc_qeusts",
+  "version": "${version}",
+  "name": "SC Quests",
+  "description": "Quest journal, shared team progress and claimed territories.",
+  "authors": ["Dseelis"],
+  "license": "MIT",
+  "icon": "assets/sc_qeusts/textures/item/quest_book.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["org.dseelis.sc_qeusts.Sc_qeusts"],
+    "client": ["org.dseelis.sc_qeusts.client.QuestClient"],
+    "modmenu": ["org.dseelis.sc_qeusts.client.config.QuestModMenu"],
+    "journeymap": ["org.dseelis.sc_qeusts.client.integration.JourneyMapTerritoryPlugin"]
+  },
+  "mixins": ["sc_qeusts.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  },
+  "suggests": {
+    "cloth-config": "*",
+    "modmenu": "*",
+    "journeymap": "*"
+  }
+}

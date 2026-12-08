@@ -39,16 +39,16 @@ final class QuestRewardGroupPreview extends QuestUiScreen {
         rows = Math.min(rows, Math.max(1, group.items().size()));
         left = (width - panel) / 2;
         top = (height - panelHeight()) / 2;
-        addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
+        addRenderableWidget(QuestButton.themed(Component.literal("×"), button -> onClose())
                 .bounds(left + panel - 18, top + 5, 18, 18).tooltip(Tooltip.create(Component.translatable("gui.back")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
         up = null;
         down = null;
         if (group.items().size() > rows) {
-            up = addRenderableWidget(Button.builder(Component.literal("↑"), button -> scroll(-1))
+            up = addRenderableWidget(QuestButton.themed(Component.literal("↑"), button -> scroll(-1))
                     .bounds(left + panel - 58, top + 5, 18, 18)
                     .build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_UP, true)));
-            down = addRenderableWidget(Button.builder(Component.literal("↓"), button -> scroll(1))
+            down = addRenderableWidget(QuestButton.themed(Component.literal("↓"), button -> scroll(1))
                     .bounds(left + panel - 38, top + 5, 18, 18)
                     .build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_DOWN, true)));
         }
