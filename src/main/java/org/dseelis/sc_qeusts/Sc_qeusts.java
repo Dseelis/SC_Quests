@@ -59,7 +59,7 @@ public final class Sc_qeusts {
         NeoForge.EVENT_BUS.addListener(QuestServer::logout);
         NeoForge.EVENT_BUS.addListener(QuestServer::crafted);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, QuestServer::killed);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             QuestClient.configure(container, modBus);
         }
     }
