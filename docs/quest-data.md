@@ -1,40 +1,46 @@
-# Хранение и перенос квестов
+# Storage and migration
 
-Книга общая для миров одного экземпляра Minecraft или выделенного сервера. Её файлы находятся в `config/sc_quests/catalog/`.
+The book belongs to the Minecraft instance or dedicated server. Each world keeps its own progression.
 
-- `pack.snbt` хранит название, иконку, переводы названия книги и порядок квестов.
-- `chapters/*.snbt` содержит по одному файлу на главу. Внутри находятся описание главы, её оформление и все её квесты.
-- `reward_groups/*.snbt` содержит по одному файлу на группу наград.
+| Path | Contents |
+| --- | --- |
+| `config/sc_quests/catalog/pack.snbt` | Book title, icon, translations and quest order |
+| `config/sc_quests/catalog/chapters/*.snbt` | One chapter per file, including its appearance and quests |
+| `config/sc_quests/catalog/reward_groups/*.snbt` | One reusable reward group per file |
+| `<world>/data/sc_qeusts_progress.dat` | Personal and team progression |
+| `<world>/data/sc_qeusts_territory.dat` | Team territories |
 
-Прогресс игроков и команд хранится в `data/sc_qeusts_progress.dat` внутри каждого мира. Если раздельного каталога ещё нет, мод сначала ищет старый `config/sc_quests/quests.snbt`, затем `sc_quests/quests.snbt` в открытом мире. Исходный файл сохраняется.
+Copy the entire catalog directory to move a book. Restart the game or server, or run `/reload`. On first load without a split catalog, the mod checks the legacy `config/sc_quests/quests.snbt`, then `<world>/sc_quests/quests.snbt`. The original file is retained. JSON datapacks under `data/<namespace>/sc_quests/` can supply an initial book. Saving the editor makes the SNBT catalog authoritative, including for an empty book.
 
-Чтобы перенести книгу в другой экземпляр, скопируйте папку `config/sc_quests/catalog` целиком. После замены перезапустите игру или сервер либо выполните `/reload`.
+## Chapter format
 
-Для переноса отдельной главы через буфер обмена редактор использует SNBT с объектом `pack` и списками `chapters` и `quests`. Каждая глава имеет `id`, `title`, `order` и блок оформления `look`. В нём хранятся группа, иконки, начальный квест, фон карты и список элементов. Флаг `hidden` скрывает главу в журнале игроков. У отдельных квестов `rules.visibility` принимает `VISIBLE`, `UNTIL_UNLOCKED` или `ALWAYS_HIDDEN`. Старый флаг `rules.hidden` переносится в `UNTIL_UNLOCKED`. У квеста есть `id`, `chapter`, `title`, `description`, `icon`, координаты `x` и `y`, списки `requires`, `tasks`, `rewards` и число очков опыта `xp`. Каждый элемент `requires` — это ID квеста, который нужно пройти раньше.
+Clipboard SNBT contains a `pack` object and `chapters` and `quests` lists. A chapter has an `id`, `title`, `order` and `look` settings for the group, icons, starting quest, background and decorations. The chapter's `hidden` flag hides it from players.
 
-Поле `texts` хранит переводы. В `titles` и `descriptions` ключи совпадают с кодами языков Minecraft, например `en_us` и `ru_ru`. Основные строки `title` и `description` используются при отсутствии перевода. У иконок сохраняются ID предметов и, если они заданы, компоненты стека. Это позволяет открыть книгу с теми же иконками после установки нужных модов.
+Quest fields include `id`, `chapter`, `title`, `description`, `icon`, `x`, `y`, `requires`, `tasks`, `rewards` and `xp`. Each entry in `requires` identifies a prerequisite quest. Keep quest and task IDs stable when editing text or coordinates because saved progress refers to these IDs. Under `texts`, the `titles` and `descriptions` maps use Minecraft locale codes such as `en_us`. Icons retain the item ID and any specified stack components.
 
-| Тип задачи | Значение `target` | Как считается прогресс |
-| --- | --- | --- |
-| `ITEM` | ID предмета или тег, например `#minecraft:logs` | Количество предметов в инвентаре. У команды учитываются инвентари участников в сети. |
-| `CRAFT` | ID предмета | Предметы, изготовленные после открытия квеста. |
-| `KILL` | ID моба или тег сущностей с `#` | Убийства, засчитанные после открытия квеста. |
-| `ADVANCEMENT` | ID достижения или `ID#критерий` | Засчитываются и ранее полученные достижения. Укажите `count: 1`. |
-| `BIOME` | ID биома | Посещение биома. Укажите `count: 1`. |
-| `STRUCTURE` | ID структуры | Игрок внутри части указанной структуры. Укажите `count: 1`. |
-| `AREA` | Например, `minecraft:overworld@120,64,-80,16` | Сферическая зона с центром `120,64,-80` и радиусом 16 блоков. Укажите `count: 1`. |
-| `CHECK` | Поле можно опустить | Игрок отмечает выполнение вручную. Укажите `count: 1`. |
-| `BOX` | `измерение@x,y,z,ширина,высота,глубина` | Посещение прямоугольной области. В качестве измерения можно указать `*`. Укажите `count: 1`. |
-| `DIMENSION` | ID измерения | Нахождение в измерении. Укажите `count: 1`. |
-| `XP` и `LEVEL` | Поле можно опустить | Наличие или ручная сдача очков либо уровней опыта. |
-| `STAT` | ID статистики, например `minecraft:jump` | Значение указанной статистики Minecraft. |
+## Task targets
 
-Каждая задача имеет стабильный `id`, тип `type` и количество `count`. У предметной награды есть `item` и `count`. Сохраняйте ID при правках текста и координат. Личный и командный прогресс привязаны к ID квестов и задач.
+Each task has an `id`, `type` and `count`. Use a count of one for location, advancement and manual-check goals.
 
-У задачи можно задать `reveal` со значениями `VISIBLE`, `WHEN_UNLOCKED`, `AFTER_PREVIOUS` или `ON_COMPLETION`. Флаг `optional` делает задачу необязательной. Флаг `consume` включает ручную сдачу предметов или опыта с расходованием. Игрок может сдать часть нужного количества, и она сохранится в прогрессе.
+| Type | Target and counting rule |
+| --- | --- |
+| `ITEM` | Item ID or tag such as `#minecraft:logs`. Counts matching items held by online team members. |
+| `CRAFT` | Item ID. Counts items crafted after unlocking the quest. |
+| `KILL` | Entity ID or entity tag. Counts kills after unlock. |
+| `ADVANCEMENT` | Advancement ID or `ID#criterion`. Earlier achievements qualify. |
+| `BIOME`, `STRUCTURE`, `DIMENSION` | Registry ID. Checks the player's current location. |
+| `AREA` | Sphere, e.g. `minecraft:overworld@120,64,-80,16` for a radius of 16 blocks. |
+| `BOX` | `dimension@x,y,z,width,height,depth`. Use `*` to match any dimension. |
+| `XP`, `LEVEL` | Experience points or levels. Supports possession or manual submission. |
+| `STAT` | Minecraft statistic ID such as `minecraft:jump`. |
+| `CHECK` | Manual checkmark. The target can be omitted. |
 
-Для конкретного предмета в задаче `ITEM` или `CRAFT` поле `components` принимает список компонентов Minecraft, например `[minecraft:damage=5]`. Указанные компоненты сверяются по значению. Остальные компоненты стека свободны. Если на сервере установлен FTB Filter System 21.1.4 или новее для Minecraft 1.21.1, можно указать выражение с префиксом `ftb:`, например `ftb:item(minecraft:iron_ingot)`. В этом режиме заданный предмет служит для отображения, а подходящие стаки определяет фильтр. Выполнение задач с выражениями FTB зависит от доступности мода на сервере. Синтаксис описан в [исходниках FTB Filter System](https://github.com/FTBTeam/FTB-Filter-System/blob/1.21.1/main/common/src/main/java/dev/ftb/mods/ftbfiltersystem/api/filter/SmartFilter.java).
+Task reveal modes are `VISIBLE`, `WHEN_UNLOCKED`, `AFTER_PREVIOUS` and `ON_COMPLETION`. Use `optional` for a bonus objective and `consume` for manual item or experience submissions. Partial submissions persist.
 
-В блоке квеста `rules` хранятся параметры скрытия узла, порядка задач, числа зависимостей, повторения и рамки. `shape` задаёт форму, а `frameStyle` принимает `THEME`, `CLASSIC` или `STEAM_CORE`. Для старых квестов используется `THEME`. `rewardMode` принимает `ALL`, `CHOICE` или `WEIGHTED`. У каждой строки предметной награды может быть вес `weight`, а в режиме `ALL` отдельную строку можно выдавать автоматически через `autoClaim` и стабильный `id`. Для автоматической выдачи всего квеста используется `rules.autoClaim`. Выбор приза игроком требует ручного получения. Очки и уровни опыта выдаются вместе с основной наградой. `rules.excludeFromBulk` исключает весь квест из общей выдачи. `components` у предметной награды задаёт компоненты выдаваемого стека.
+For a specific item, `ITEM` and `CRAFT` can match selected `components`, for example `[minecraft:damage=5]`. Unspecified components are unrestricted. On a compatible server with FTB Filter System, an expression such as `ftb:item(minecraft:iron_ingot)` delegates matching to the filter while the configured item supplies the icon. The original integration targets FTB Filter System 21.1.4+ on Minecraft 1.21.1. [Filter syntax](https://github.com/FTBTeam/FTB-Filter-System/blob/1.21.1/main/common/src/main/java/dev/ftb/mods/ftbfiltersystem/api/filter/SmartFilter.java)
 
-Мод по-прежнему может загрузить квесты из JSON-датапаков по пути `data/<namespace>/sc_quests/`, если файл мира ещё не создан. Первое сохранение из редактора создаёт SNBT со всей видимой книгой. После этого источником квестов для мира становится SNBT, включая случай, когда редактор сохранён с пустой книгой.
+## Quest rules and rewards
+
+`rules.visibility` accepts `VISIBLE`, `UNTIL_UNLOCKED` and `ALWAYS_HIDDEN`. Legacy `rules.hidden` migrates to `UNTIL_UNLOCKED` when enabled. Rules also control task order, minimum prerequisites, repeats and frame appearance. Use `shape` for the outline and `frameStyle` for `THEME`, `CLASSIC` or `STEAM_CORE`. Older quests default to `THEME`.
+
+Item rewards have `item`, `count` and optional stack `components`. Set `rewardMode` to `ALL`, `CHOICE` or `WEIGHTED`. Individual entries can carry a `weight`. In all-items mode, an entry with a stable `id` can use `autoClaim`. Set `rules.autoClaim` for automatic quest rewards or `rules.excludeFromBulk` to skip a quest during bulk claims. Player choice requires a manual claim. Experience points and levels are granted with the main reward.
