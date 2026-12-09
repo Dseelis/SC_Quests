@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.7.4'
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
 }
 
 version = mod_version
@@ -39,9 +39,6 @@ dependencies {
 }
 
 loom {
-    mixin {
-        defaultRefmapName = 'sc_qeusts.refmap.json'
-    }
     runs {
         configureEach { runDir 'run-fabric' }
     }
