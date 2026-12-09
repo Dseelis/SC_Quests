@@ -2,6 +2,8 @@
 
 ![An illustrated quest journal and a branching chapter map](docs/quest-journal.svg)
 
+
+**Minecraft 1.21.1 · NeoForge · Java 21**
 SC Quests gives modpack authors an empty journal and an in-game editor. Build a trail of discoveries across chapters, reveal a hidden objective when a player finds its target, and let a party work toward the same reward together.
 
 ## Start playing
