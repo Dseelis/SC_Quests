@@ -3,7 +3,7 @@
   "id": "sc_qeusts",
   "version": "${version}",
   "name": "SC Quests",
-  "description": "Quest journal, shared team progress and claimed territories.",
+  "description": "Build quest chapters in game, reveal hidden objectives, and reward players as they explore. Teams share quest progress and can claim and force-load chunks.",
   "authors": ["Dseelis"],
   "license": "MIT",
   "icon": "assets/sc_qeusts/textures/item/quest_book.png",

@@ -1,135 +1,81 @@
-# SC Quests
+# Playing and editing
 
-Квестовый мод для Minecraft 1.21.1 на Fabric. Журнал нового мира пуст. Интерфейс доступен на русском и английском.
+## Open the journal
 
-Соберите мод командой `./gradlew build` с Java 21. Готовый файл `sc_qeusts-fabric-*.jar` появится в `build/libs`. Установите его вместе с Fabric API на клиент и сервер. Для запуска из проекта используйте `./gradlew runClient` или `./gradlew runServer`. Папка тестового запуска — `run-fabric`. В мире откройте журнал кнопкой «Квесты» в инвентаре или клавишей F8.
+Press **F8**, use the quest book, or click its inventory shortcut. Rebind the key in Minecraft Controls. A fresh installation opens with an empty book. On an existing server the journal opens the book published by its author.
 
-Каталог квестов по-прежнему находится в `config/sc_quests`. Прогресс, команды и занятые территории читаются из файлов `sc_qeusts_progress.dat` и `sc_qeusts_territory.dat` в папке `data` мира. При смене загрузчика сохраните эти файлы и перенесите только те моды и ресурсы, для которых есть Fabric-версии.
+Select a chapter on the left, then a quest on the map. Drag the panel dividers to resize them. Scroll to zoom and drag empty space to pan. **Ctrl+F** searches visible chapters and quests. The star pins a quest to the HUD for the current session. The quest card shows task progress and the conditions for unlocking it. Completion notifications also appear while the journal is closed.
 
-## Журнал квестов
+Click an item in a collection or crafting task, or an item reward, to open its recipe. For tags, the displayed item determines the recipe. Select EMI, JEI or REI in journal settings or set `recipeViewer` in `config/sc_qeusts-client.toml`. Auto tries EMI, JEI, then REI. Closing the recipe returns to the selected quest. The inventory shortcut appears by the viewer search when available, with a sidebar or inventory shortcut as a fallback.
 
-- Значок книги в панели быстрых действий инвентаря и ПКМ с книгой квестов в руке открывают журнал. Когда видна панель EMI, JEI или REI, значок появляется рядом с её поиском. Если просмотрщик закрыт, используется боковая панель FTB Library при её наличии или левый верхний угол инвентаря. То же действие доступно по клавише «Открыть журнал квестов», которую игрок может переназначить в настройках управления Minecraft.
-- По навигации ориентируемся на FTB Quests. Слева находится список глав, в центре — прокручиваемая и масштабируемая карта квестов с линиями зависимостей. При выборе квеста открывается панель с описанием, задачами, прогрессом и наградами. У SC Quests собственное визуальное оформление.
-- Карта выделяет закрытые, доступные и выполненные квесты, а также квесты с доступной наградой. Для закрытого квеста видны доступные сведения об условиях открытия. Кнопка поиска и Ctrl+F ищут по доступным квестам и главам. Звёздочка в карточке закрепляет один квест на HUD до выхода из мира. При завершении квеста сервер отправляет уведомление игроку и его онлайн-товарищам, в том числе когда журнал закрыт. Под задачами с несколькими предметами или событиями есть полосы прогресса. Когда видны все обязательные задачи, над их списком показывается общий прогресс.
+## Play with a team
 
-## Панели и настройки журнала
+Open **Team**, enter a name and create the team. The owner can type part of an online player's name, select a suggestion by skin or nickname, then send an invitation. The recipient can accept in the team window. A new team starts its own progression. Leaving restores the player's personal progression.
 
-Перетаскивай вертикальные разделители, чтобы изменить ширину списка глав и панели выбранного квеста. В редакторе так же меняется ширина списка глав. После перезапуска размеры восстанавливаются. Поиск открывается через лупу рядом с командой или Ctrl+F. Шестерёнка открывает компактное окно с темой, выбором просмотрщика рецептов и быстрым переключателем кнопки инвентаря.
+Crafts, kills and checkmarks advance the shared quest. Inventory tasks add up matching stacks held by online members. Each player claims their own rewards. Use the rewards icon at the top to claim everything eligible. Open quests with a reward choice individually. Repeatable team quests become available again after the cooldown and after current members have claimed their rewards. If the owner leaves, the longest-standing member takes ownership. The team dissolves when its last member leaves.
 
-**Gruvebox** — тема по умолчанию. Ранее сохранённое значение `STEAM_CORE` открывает тот же пресет. **Ocean** использует синюю палитру. Полные настройки по-прежнему доступны через Cloth Config. Настройки квестов и глав, поиск и выбор текстур открываются поверх карты.
+### Claim territory
 
-## Рецепты через JEI, REI и EMI
+Open **Team → Territory Map**. Left-click a chunk to select it, right-drag to pan and scroll to zoom. The map draws terrain received by the client in the current dimension. Gold marks a force-loaded chunk. The default allowance is **50 claimed chunks per team**, including up to **6 force-loaded chunks**, across all dimensions.
 
-- Нажатие на предмет в задаче на наличие или изготовление, а также в списке наград открывает рецепты этого предмета. В задаче с тегом открываются рецепты предмета, чья иконка показана в задаче.
-- JEI, REI и EMI поддерживаются как необязательные клиентские интеграции. Активный просмотрщик выбирается в **Моды → SC Quests → Настройки → Интерфейс** через Cloth Config. Эту же настройку можно изменить в `config/sc_qeusts-client.toml` через параметр `recipeViewer`. В режиме «Авто» порядок выбора — EMI, JEI, REI.
-- При возврате из просмотра рецепта журнал показывает ту же главу и тот же квест. Если просмотрщика или рецепта нет, журнал остаётся открыт и показывает короткое пояснение.
+The owner sets visitor permissions for breaking, placing and using blocks. Operators can manage or transfer claims, exceed limits and lock individual permissions. In `config/sc_qeusts-common.toml`, the `territory` section controls claiming, team limits and the server-wide force-load limit. Under `territory.visitorAccess`, use `TEAM`, `ALLOW` or `DENY` for each permission. Lower limits apply to new allocations. Disabling force-loading suspends tickets until it is enabled again. Releasing a claim or dissolving the team removes its tickets. With a compatible JourneyMap installation, `journeyMapTerritory` controls the claim overlay on the world map and minimap.
 
-## Базовые возможности
+## Publish your first chapter
 
-| Раздел | Возможности |
+1. As the single-player owner or an operator with permission level 2, open the editor from the journal toolbar. Open pack settings to set the book title and choose an item icon.
+2. Create a chapter. Right-click empty map space to add a quest. Give it a title, then add an item task. Use the picker to search by localized name, ID or `@mod`. Choose `#minecraft:logs` to count any combination of logs.
+3. Add a second quest. Select it, right-click the first and choose which quest requires the other. You can also edit the list in **Dependencies**. Hide incoming and outgoing lines independently. The requirements still apply when their lines are hidden.
+4. Add a reward. Choose all items, player choice or a weighted draw. Reward groups let you reuse a list of items, counts and weights. Applying a group copies its entries into the quest. Reapply it to pick up later edits.
+5. In the quest's general settings, set the chapter's starting quest to focus it when the chapter opens. **Save** publishes the draft to players.
+
+### Visibility and progression
+
+A quest can be visible from the start, hidden until its prerequisites are met, or always hidden. An always-hidden quest can still advance dependent quests. Hide an entire chapter in chapter settings. Set the prerequisite threshold to zero to require every dependency, one for any dependency, or a specific count for an N-of-M gate.
+
+| Task reveal rule | When the player sees the goal |
 | --- | --- |
-| Главы и квесты | Название, описание, иконка, расположение на карте главы и зависимости между квестами. |
-| Задачи | Собрать, сдать или изготовить предметы, убить мобов определённого типа или тега, посетить биом, структуру или область, получить достижение либо поставить отметку вручную. |
-| Награды | Предметы и опыт. Предметные награды можно выдать целиком, предложить игроку на выбор или разыграть по весам. Кнопка «Забрать все награды» пропускает квесты, где нужно выбрать приз. |
-| Прогресс | Личный прогресс или общий прогресс команды в одиночной игре и на сервере. Сервер проверяет выполнение задач и выдаёт награды. Прогресс и полученные награды сохраняются при выходе и перезапуске мира. |
-| Подготовка квестов | Главы, задачи, зависимости и награды настраиваются в игровом редакторе. Сохранённые квесты записываются в [SNBT-файлы конфига](quest-data.md). |
+| Always visible | As soon as the quest is visible |
+| When unlocked | When the quest prerequisites are met |
+| After previous tasks | After earlier mandatory tasks are complete |
+| On completion | When the server detects the goal, such as obtaining a diamond |
 
-## Командные квесты
+Before a reveal, players see the hidden-task count. Editors can inspect all goals. Use an earlier reveal rule for manual checks or item submissions so players know what to do. Optional tasks can be skipped. Sequential tasks advance in order. A repeat cooldown starts a new task cycle while preserving previously unlocked dependencies.
 
-1. Откройте «Команда» в верхней части журнала, введите название и нажмите «Создать».
-2. Владелец вводит часть ника и выбирает игрока в подсказках с головами из скинов. Клик, Tab или Enter подставляют ник. Для отправки нажми «Пригласить». Игрок увидит приглашение в чате и сможет принять его в разделе «Команда».
-3. Участники видят общий прогресс. Крафт, убийства и ручные отметки любого участника продвигают квест для всей команды. Для задач на наличие предметов суммируются инвентари участников в сети. Достижение может засчитать любой участник.
+Right-click a published quest in the editor to mark it complete or reset quest or chapter progress for your current team or personal progression. Resetting clears claim flags and counters. Previously awarded items and XP stay with players. Inventory and location goals can immediately qualify again.
 
-У каждой новой команды свой прогресс с начала. У игрока остаётся личное прохождение, к которому он возвращается после выхода из команды. Каждый участник забирает свою награду. Для обычного квеста она выдаётся один раз за ID в пределах мира. У повторяемого квеста команда начинает новый цикл после истечения задержки и получения наград всеми текущими участниками.
+### Edit the map
 
-Команда, её прогресс и приглашения сохраняются вместе с миром. Если владелец выходит, права получает участник, который вступил раньше остальных. Когда выходит последний участник, команда удаляется.
-
-### Карта территории
-
-Кнопка «Карта территории» находится в окне команды. ЛКМ выбирает чанк, перетаскивание ПКМ двигает карту, колесо меняет масштаб. Карта показывает рельеф чанков, которые получил клиент, и границы занятых участков в текущем измерении. Золотая метка обозначает постоянную загрузку.
-
-По умолчанию владелец команды может занять 50 чанков и держать 6 на постоянной загрузке. Лимиты учитываются по всем измерениям. В `config/sc_qeusts-common.toml` в разделе `territory` можно менять лимиты на команду, задать общий лимит force-load и отключить занятие территории или постоянную загрузку. Снижение лимита применяется к новым назначениям. Отключение приостанавливает действующие тикеты, а повторное включение их восстанавливает. При роспуске команды или освобождении чанка тикеты удаляются.
-
-Оператор может управлять участками любой команды и передавать их по имени команды. Он может выходить за лимиты. В окне «Права» владелец настраивает, могут ли посторонние ломать, ставить и использовать блоки. Оператор может заблокировать отдельное право для выбранной команды прямо в окне «Права». Администратор может закрепить каждое из этих правил для всех команд в `territory.visitorAccess`: `TEAM` передаёт решение команде, `ALLOW` и `DENY` блокируют настройку. Участники команды и операторы сохраняют доступ.
-
-Если установлен JourneyMap с API 2.0 для Fabric 1.21.1, участки отображаются поверх мини-карты и большой карты. Видимая область обновляется рядом с центром активной карты. Настройка `journeyMapTerritory` отключает этот слой на клиенте.
-
-## Редактор в игре
-
-Владелец одиночного мира или оператор сервера с уровнем прав 2 открывает журнал и нажимает «Редактор». Внизу списка глав открой «Настройки сборки». Там можно ввести название и выбрать иконку из игровых предметов. После сохранения они появятся в шапке журнала у игроков. Создай главу, добавь квест и выбери задачи и награды в его настройках. Перетаскивай узлы левой кнопкой, масштабируй колесом мыши. Чтобы передвинуть карту, перетащи её за свободное место. Ctrl+ЛКМ выделяет несколько узлов, Ctrl+A выделяет главу, Ctrl+D копирует выделенные квесты с их связями. Shift включает привязку к сетке при перетаскивании. Стрелки сдвигают выделение на один шаг.
-
-Предметы для иконок, задач и наград можно выбрать из каталога по локализованному названию, ID или поиску `@мод`. Для задачи на наличие предметов можно выбрать тег из каталога. Например, `#minecraft:logs` засчитывает брёвна разных пород.
-
-Зависимости можно добавлять и убирать на вкладке «Зависимости». Открой «Найти квест», чтобы выбрать цель по её названию или названию главы. На карте выбери квест, затем нажми ПКМ по другому узлу. В меню можно сделать второй квест условием для первого или выбрать обратное направление. Редактор отклоняет связи, которые образуют цикл. На той же вкладке отдельно включаются линии к предыдущим и следующим квестам. Скрытие линии сохраняет зависимость.
-
-В редакторе названия и описания квеста выбери **Язык** вверху. Один квест может иметь отдельный текст для каждого языка Minecraft. Если у игрока выбран английский, журнал возьмёт английскую версию. Если для его языка поле пустое, используется основной текст. Для глав редактор названия с переводами доступен по ПКМ по главе.
-
-В редакторе названия и описания квеста есть палитра и предпросмотр. Поддерживаются `&0`–`&f` для цветов, `&k` для мерцающего текста, `&l` для жирного, `&m` для зачёркнутого, `&n` для подчёркнутого, `&o` для курсива и `&r` для сброса. Можно вставить коды Minecraft с символом `§`. Чтобы вывести буквальный амперсанд перед кодом, напиши `&&`.
-
-Нажми «Сохранить» в основном окне редактора. После этого изменения становятся доступны всем игрокам.
-
-### Меню по ПКМ
-
-ПКМ по квесту в журнале открывает закрепление и получение его награды. Общая выдача доступна по иконке наград в верхней панели. Для владельца одиночного мира или оператора с уровнем прав 2 в журнале доступны кнопка «Редактор», быстрый переход в настройки квеста и копирование его ID. Сброс квеста и главы доступен через ПКМ в редакторе. Там же можно отметить сохранённый квест выполненным для себя или своей команды. Это открывает зависимые квесты. Награды выдаются согласно настройкам квеста.
-
-Сброс действует на личное прохождение оператора или на его текущую команду. Он очищает выполнение и счётчики выбранных квестов. Отметки о выдаче наград сбрасываются. Предметы и опыт, выданные раньше, остаются у игроков. Условия на текущее состояние, например наличие предметов или нахождение в области, пересчитываются сразу.
-
-## Скрытые квесты и задачи
-
-На вкладке **Правила** переключай «Видимость». «Всегда виден» показывает узел сразу. «Скрыт до открытия» показывает узел и его связи после выполнения условий открытия. «Всегда скрыт» оставляет квест в редакторе и выключает его показ, ссылки и уведомления для игроков. Такой квест может проверять автоматические цели для зависимостей. Там же можно задать минимум зависимостей. `0` требует все связанные квесты, `1` — любой из них, а другие числа задают порог «N из M».
-
-На вкладке **Задачи** выбери задачу и переключи «Раскрытие». Кнопки «Раньше» и «Позже» меняют порядок задач в списке.
-
-| Режим | Когда игрок увидит задачу |
+| Action | Control |
 | --- | --- |
-| Всегда | Сразу в карточке квеста. |
-| При открытии квеста | Когда выполнены условия открытия. |
-| После предыдущих задач | Когда выполнены предыдущие обязательные задачи в списке. Открытая цель остаётся видна в рамках текущего цикла. |
-| При выполнении | Когда игрок или команда уже достигли цели. Например, секретная задача на алмаз появится после того, как алмаз окажется в инвентаре. |
+| Move nodes | Drag selected quests, hold Shift to snap, or nudge with arrow keys |
+| Select or duplicate | Ctrl+click for multiple nodes, Ctrl+A for the chapter, Ctrl+D to duplicate with connections |
+| Copy quest ID | Ctrl+C |
+| Undo or redo draft changes | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z |
+| Copy or apply node styling | Ctrl+Shift+C / Ctrl+Shift+V |
+| Edit overlapping decoration | Alt+right-click |
+| Import or export a chapter | Ctrl+I |
 
-До раскрытия сервер передаёт количество скрытых задач. Название цели, её ID, предмет, счётчик и переход к рецепту становятся доступны после раскрытия. Операторы видят полные данные в редакторе. Режим «При выполнении» предназначен для целей, которые сервер может засчитать автоматически. Для ручной отметки или сдачи предметов можно выбрать раскрытие после предыдущих задач.
+Group chapters to build a collapsible contents list. Set a chapter icon, font scale and a grid, dot or plain background. Adjust the node frame and icon independently. An icon size of zero fits the frame. Choose a square, rounded square, circle, diamond or hexagon and preview its frame.
 
-«Задачи по порядку» ограничивает прогресс следующей целью. Для завершения квеста хватает обязательных задач. Для повторяемого квеста укажи задержку в секундах на вкладке «Правила». В карточке завершённого квеста появится кнопка повтора. Повтор сбрасывает задачи текущего цикла и сохраняет открытие зависимых квестов.
+Right-click the background to add a quest link, text or an image. Links show the original quest's progress. Search loaded PNG resources by path or `@mod`. Position and lock decorations, select their layer, and choose colors with the palette or a hex value. Text uses the Minecraft font and wraps to the chosen width.
 
-В настройках главы есть «Скрыть главу». Она останется в редакторе и участвует в серверной проверке зависимостей. Журнал игроков, поиск и ссылки на карте пропускают скрытую главу.
+Select a language while editing titles and descriptions. The client uses its language when a translation exists and falls back to the base text. Use `&0`–`&f` for colors, `&k` for obfuscated text, `&l` for bold, `&m` for strikethrough, `&n` for underline, `&o` for italics and `&r` to reset. The section sign also works. Write `&&` for a literal ampersand or put `---` on its own line for a page break.
 
-## Оформление карты и перенос глав
+## Import a book
 
-- В меню «Вид карты» задаются группа, иконка главы и фон `grid`, `dots` или `plain`. ЛКМ по группе сворачивает её, ПКМ в редакторе открывает название, иконку и порядок группы. Выдели квест и нажми Ctrl+C, чтобы скопировать его ID.
-- В настройках квеста на вкладке «Общее» можно назначить или снять стартовый квест его главы. Он автоматически выбирается при открытии главы. ПКМ по квесту в редакторе позволяет сбросить прогресс опубликованного квеста или главы. В оформлении квеста отдельно задаются размеры рамки и иконки. Размер иконки `0` подстраивает её под рамку.
-- В оформлении главы масштаб шрифта применяется к подписям квестов, фоновому тексту и списку задач в карточке квеста. Для текста и картинок есть три слоя и палитра рядом с HEX. Alt+ПКМ открывает настройки элемента под курсором при пересечении с квестом.
-- Кнопка «Группы наград» в редакторе открывает список групп с просмотром предметов, количества и веса. В разделе «Награды → Группы наград» можно сохранить список предметов квеста и использовать его в другом квесте. При применении выбери выдачу одного предмета по выбору игрока или случайную выдачу по весам. Состав копируется в квест. Поздние изменения группы применяются при повторном выборе группы.
-- ПКМ по свободному месту открывает добавление квеста, текста, картинки или ссылки. Для картинки нажми «Выбрать» и найди PNG по пути или `@мод` среди загруженных ресурсов. Текст рисуется шрифтом Minecraft и переносится по заданной ширине. Поддерживаются цвета и форматирование Minecraft. Ссылка показывает состояние исходного квеста. ПКМ по элементу открывает редактирование, а перетаскивание работает при выключенной блокировке позиции.
-- Ctrl+Z отменяет последнее изменение черновика, Ctrl+Y или Ctrl+Shift+Z возвращает его. Ctrl+Shift+C копирует иконку, рамку, форму и размер выбранного узла. Ctrl+Shift+V применяет это оформление к выделенным узлам.
-- Вставь `---` на отдельной строке описания, чтобы начать следующую страницу.
-- «Перенос» или Ctrl+I открывает экспорт главы в SNBT и импорт из буфера обмена. Импорт создаёт копию с новыми ID и переносит внутренние связи. Для внешних зависимостей и ссылок целевые квесты должны существовать в книге. Нажми «Сохранить», чтобы опубликовать импортированную главу.
+**Editor → Transfer** exports a chapter as clipboard SNBT. Importing it creates new IDs and reconnects internal dependencies. External links need matching quests in the destination book.
 
-## Импорт из FTB Quests
+For an FTB book, select **Import from FTB Quests** and point the reader to a local copy of `config/ftbquests/quests`. Read the folder, review the report, import into the draft and save. The root group file supplies chapter grouping. A duplicate inside the chapters directory is skipped. You can copy the report or undo the draft before publishing.
 
-1. Открой **Редактор → Перенос → Импорт из FTB Quests**. Меню «Перенос» также открывается через Ctrl+I.
-2. Укажи папку, где лежат главы FTB, обычно `config/ftbquests/quests` в старой сборке. Путь берётся с компьютера, на котором запущен клиент. На выделенном сервере можно импортировать локальную копию папки и затем опубликовать её из редактора.
-3. Нажми «Прочитать». Файл групп в корне используется для группировки, а копия в папке глав пропускается при чтении глав. Проверь сводку и замечания с ID исходных квестов. Кнопка «Копировать отчёт» сохраняет полный список в буфер обмена.
-4. Нажми «В черновик» и затем «Сохранить» в редакторе. Импорт можно отменить до публикации. Существующие главы остаются в книге, повторный импорт уже добавленной главы её пропускает.
-5. Таблицы из `reward_tables` появляются в «Награды → Группы наград». Для ранее перенесённой книги достаточно прочитать ту же папку ещё раз и сохранить результат. Повторный импорт пропускает группы, уже перенесённые с тем же ID FTB. Состав групп можно применять в режиме выбора или случайной выдачи.
+The importer reads chapters, positions, dependencies, quest links, icons, translations from `lang`, supported tasks and simple reward tables. Look under **Reward Groups** for imported `reward_tables`. Reimporting skips existing IDs. Enable the appearance and tag update option to refresh matching titles, descriptions, icons, line visibility, inherited frames and tag tasks while retaining positions, IDs and progress. An unspecified quest icon falls back to its first task icon. Modded item IDs resolve when the corresponding mod is installed.
 
-Импорт переносит главы, группы, позиции, зависимости, ссылки на карте, иконки, все языки из папки `lang` и основные правила. Если отдельная иконка квеста не задана, берётся иконка первой задачи. Сохраняются ID модовых предметов. Клиент покажет их настоящие иконки при наличии нужных модов, а подсказка на карте показывает ID недоступного предмета. Для уже импортированной книги включи «Обновить оформление и теги» перед чтением папки. В черновике обновятся названия, описания, иконки, видимость линий и формы рамок «По теме» у совпавших записей, с сохранением ID, прогресса и расположения узлов. У восстановленных задач с тегами включается автоматический зачёт, награды для них выдаются вручную. Фильтры FTB Filter System вида `item_tag(minecraft:planks)` импортируются как обычные теги Minecraft. Подходящие предметы из разных пород дерева суммируются и автоматически засчитывают задачу. Игрок сам забирает награду. Чтобы восстановить старые ручные отметки, включи обновление уже импортированных записей и снова прочитай исходную папку. Если в исходнике потерян фильтр и его тег, отчёт укажет, где выбрать тег вручную. Из задач переносятся предметы, крафт, убийства, достижения и их критерии, ручные отметки, биомы, структуры, измерения, прямоугольные области, статистика и сдача опыта. Из наград переносятся предметы с компонентами, очки и уровни опыта и простые предметные таблицы с выбором или случайной выдачей. Замечания о неподдерживаемых задачах, сложных таблицах, командах в наградах и параметрах видимости появляются в отчёте. Для неподдерживаемых задач создаётся ручная отметка. История прохождения FTB хранится отдельно, импорт создаёт только книгу.
+Simple FTB item-tag filters become Minecraft tags. Unsupported tasks become manual checks. The report identifies missing tags, complex reward tables, command rewards and unsupported settings for review. Import transfers book definitions. FTB player history is stored separately.
 
-Формат папок и полей сверялся с веткой FTB Quests для Minecraft 1.21.1. [Исходники хранения книги](https://github.com/FTBTeam/FTB-Quests/blob/1.21.1/main/common/src/main/java/dev/ftb/mods/ftbquests/quest/BaseQuestFile.java)
+## Configure the book
 
-## Настройки книги
+The common settings `giveBookOnFirstJoin` and `giveBookAfterDeath` default to true and false respectively. Players who already have the book keep their existing copy. The client can hide the inventory shortcut independently.
 
-С установленными Mod Menu и Cloth Config для Fabric открой **Моды → SC Quests → Настройки**. Полные настройки также открываются из окна настроек журнала при наличии Cloth Config. Выдача книги при первом входе включена по умолчанию, после смерти — выключена. Кнопку инвентаря можно скрыть отдельной настройкой клиента.
-
-На выделенном сервере открой `config/sc_qeusts-common.toml`. Параметр `giveBookOnFirstJoin` управляет выдачей при первом входе, а `giveBookAfterDeath` — при возрождении. Если книга уже в инвентаре, новая не выдаётся.
-
-
-## Темы и иконки
-
-В **Моды → SC Quests → Настройки → Оформление** можно выбрать «Стандартная», «Steam Core (GTB)» или «Своя». Тема Steam Core использует графитовые и латунные оттенки из локального оформления GTB и Steam Core.
-
-На отдельной вкладке **Своя** можно менять цвета фона, панелей, текста, кнопок, полей ввода, карты, состояний квестов, связей, наград и подсказок. Цвета поддерживают прозрачность. Настройка действует в клиенте игрока.
-
-Те же параметры есть в `config/sc_qeusts-client.toml`. Для цветов поддерживаются форматы `#RRGGBB` и `#AARRGGBB`. Чтобы заменить иконку, добавьте PNG в ресурспак и укажите его идентификатор. Например, файл `assets/my_pack/textures/gui/quests/save.png` задаётся как `my_pack:textures/gui/quests/save.png`. Пустая строка возвращает стандартный значок или текст кнопки. Иконку отдельного квеста по-прежнему можно выбрать в редакторе квеста.
+Use the journal gear for quick settings and Cloth Config for the full interface. Choose the warm Gruvebox palette, blue Ocean or Custom. Set custom colors in `#RRGGBB` or `#AARRGGBB` format. Resource-pack PNGs can replace toolbar icons and quest frames. Frame textures live under `assets/sc_qeusts/textures/gui/quest_frames/`. An empty icon override restores the default.
 
 ```toml
 [appearance]
@@ -145,12 +91,4 @@ shortcut = "my_pack:textures/gui/quests/book.png"
 save = "my_pack:textures/gui/quests/save.png"
 ```
 
-## Книга и рамки Steam Core
-
-Книга SC Quests и кнопка её открытия используют иконку из Steam Core. В редакторе открой **ПКМ по квесту → Рамка квеста** или **Общее → Рамка квеста** в его настройках. В окне есть предпросмотр квадрата, скруглённого квадрата, круга, ромба и шестиугольника.
-
-На один квест можно выбрать «По теме», «Простая» или «Steam Core». При выборе «По теме» текстуры Steam Core используются с темой Gruvebox. Другие темы используют простую рамку своих цветов. Настройки рамки сохраняются с квестом и переносятся через экспорт главы. PNG можно заменить через ресурспак в каталоге `assets/sc_qeusts/textures/gui/quest_frames/`.
-
-## Развитие мода
-
-[Возможности FTB Quests 1.21.1 и приоритеты SC Quests](ftb-quests-reference.md)
+[Storage and migration](quest-data.md) · [FTB Quests design reference](ftb-quests-reference.md)

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" role="img" aria-labelledby="title desc">
+<title id="title">SC Quests</title><desc id="desc">An open field journal beside a branching quest map drawn in brass on charcoal.</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.2" fill="#5a5243"/></pattern></defs>
+<rect width="960" height="220" rx="14" fill="#282828"/><rect width="960" height="220" rx="14" fill="url(#grid)"/>
+<g stroke-linejoin="round" stroke-width="4"><path d="M32 73Q66 60 98 78Q126 60 161 72V148Q131 139 98 156Q62 139 32 149Z" fill="#b57628" stroke="#cc9a51"/>
+<path d="M39 66Q70 61 98 78V145Q71 131 39 138ZM98 78Q126 61 154 65V137Q126 132 98 145Z" fill="#ebdbb2" stroke="#504537"/>
+<path d="M51 83Q68 81 85 88M51 97Q70 96 85 102M111 88L141 80M111 101L135 95" fill="none" stroke="#928374"/><path d="M118 69L130 66V106L124 101L118 108Z" fill="#9d4536" stroke="none"/></g>
+<text x="194" y="108" fill="#fbf1c7" font-family="Georgia,serif" font-weight="bold" font-size="64">SC Quests</text>
+<text x="198" y="147" fill="#d5c4a1" font-family="sans-serif" font-size="20">A quest journal for Minecraft</text>
+<g fill="none" stroke-width="4"><path d="M585 112H630L681 61H744M630 112L680 161H744" stroke="#b8bb76"/><path d="M744 61H791L842 112H895M744 161H791L842 112" stroke="#928374" stroke-dasharray="7 6"/></g>
+<g fill="#34322b" stroke-width="4"><path d="M585 92L605 112L585 132L565 112Z" stroke="#fabd2f"/><g stroke="#b8bb76"><circle cx="744" cy="61" r="17"/><circle cx="744" cy="161" r="17"/></g><path d="M895 90L917 112L895 134L873 112Z" stroke="#a89984"/></g><path d="M735 61L742 68L754 53" fill="none" stroke="#b8bb76" stroke-width="4"/></svg>
