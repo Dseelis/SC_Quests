@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
+import org.dseelis.sc_qeusts.client.ui.QuestConfirmScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
@@ -35,6 +36,8 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private View view;
     private ResourceLocation dimension;
     private ChunkPos selected;
+    private ChunkPos selectionStart;
+    private boolean selecting;
     private int centerX;
     private int centerZ;
     private int mapLeft;
@@ -75,7 +78,8 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         int footer = height - 25;
         int buttonWidth = (width - 28) / 3;
         claim = addRenderableWidget(Button.builder(tr("claim"), button -> {
-            if (selected != null) change(selectedTile() == null ? Action.CLAIM : Action.RELEASE);
+            if (selectionArea() != null) claimSelection();
+            else if (selected != null) change(selectedTile() == null ? Action.CLAIM : Action.RELEASE);
         }).bounds(8, footer, buttonWidth, 18).build(QuestButton::new));
         force = addRenderableWidget(Button.builder(tr("force"), button -> {
             Tile tile = selectedTile();
@@ -113,6 +117,8 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             terrain.clear();
             claims.clear();
             selected = null;
+            selectionStart = null;
+            selecting = false;
         }
         setCenter(player.chunkPosition().x, player.chunkPosition().z);
     }
@@ -175,6 +181,44 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         minecraft.setScreen(new TeamTerritoryAccessScreen(this, team));
     }
 
+    private ClaimArea selectionArea() {
+        if (selectionStart == null || selected == null || selectionStart.equals(selected)) return null;
+        return new ClaimArea(Math.min(selectionStart.x, selected.x), Math.min(selectionStart.z, selected.z),
+                Math.max(selectionStart.x, selected.x), Math.max(selectionStart.z, selected.z));
+    }
+
+    private boolean canClaim(ChunkPos pos) {
+        return minecraft.level != null && inView(pos) && !claims.containsKey(pos.toLong())
+                && minecraft.level.getWorldBorder().isWithinBounds(pos);
+    }
+
+    private int availableIn(ClaimArea area) {
+        int available = 0;
+        for (int z = area.minZ(); z <= area.maxZ(); z++) {
+            for (int x = area.minX(); x <= area.maxX(); x++) {
+                if (canClaim(new ChunkPos(x, z))) available++;
+            }
+        }
+        return available;
+    }
+
+    private void claimSelection() {
+        var area = selectionArea();
+        if (area == null || !area.valid() || dimension == null || view == null) return;
+        var request = new BatchClaim(dimension, area, target);
+        int available = availableIn(area);
+        int total = (area.maxX() - area.minX() + 1) * (area.maxZ() - area.minZ() + 1);
+        Component message = view.operator() ? tr("claim_selection_confirm_operator", available, total)
+                : tr("claim_selection_confirm", available, total, view.claimed() + available, view.limits().claims());
+        minecraft.setScreen(new QuestConfirmScreen(confirmed -> {
+            minecraft.setScreen(this);
+            if (confirmed && minecraft.getConnection() != null) {
+                PacketDistributor.sendToServer(request);
+                needsView = true;
+            }
+        }, tr("claim_selection", available), message));
+    }
+
     private void updateButtons() {
         if (claim == null || targetTeam == null) return;
         boolean enabled = view != null && view.limits().enabled();
@@ -192,6 +236,16 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         claim.active = canChange && (tile != null || !view.team().isEmpty() || operator && !target.isBlank());
         force.active = canChange && tile != null && (tile.forced() || view.limits().forceEnabled());
         claim.setMessage(tr(tile == null ? "claim" : "release"));
+        var area = selectionArea();
+        if (area != null) {
+            boolean ready = enabled && area.valid() && inView(selectionStart) && inView(selected);
+            int available = ready ? availableIn(area) : 0;
+            boolean ownerHasRoom = owner && available <= view.limits().claims() - view.claimed();
+            claim.active = available > 0 && (operator && (!view.team().isEmpty() || !target.isBlank()) || ownerHasRoom);
+            claim.setMessage(tr("claim_selection", available));
+            force.active = false;
+            transfer.active = false;
+        }
         force.setMessage(tr(tile != null && tile.forced() ? "unforce" : "force"));
     }
 
@@ -223,6 +277,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private void drawMap(GuiGraphics graphics, ChunkPos hovered) {
         if (minecraft.level == null || minecraft.player == null) return;
         ChunkPos player = minecraft.player.chunkPosition();
+        ClaimArea area = selectionArea();
         graphics.drawManaged(() -> {
             int half = cells / 2;
             for (int row = 0; row < cells; row++) {
@@ -241,6 +296,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                     if (pos.equals(player)) {
                         int mid = cellSize / 2;
                         graphics.fill(x + mid - 1, y + mid - 1, x + mid + 2, y + mid + 2, 0xFFFFFFFF);
+                    }
+                    if (area != null && area.contains(pos.x, pos.z)) {
+                        graphics.renderOutline(x, y, cellSize, cellSize, canClaim(pos) ? NODE_SELECTED.value() : MUTED.value());
                     }
                     if (pos.equals(selected) || pos.equals(hovered)) {
                         graphics.renderOutline(x, y, cellSize, cellSize, pos.equals(selected) ? NODE_SELECTED.value() : ACCENT.value());
@@ -300,6 +358,8 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         ChunkPos clicked = chunkAt(x, y);
         if (clicked != null && button == 0) {
             selected = clicked;
+            selectionStart = clicked;
+            selecting = parent.supportsBatchClaims();
             setFocused(null);
             updateButtons();
             return true;
@@ -315,6 +375,14 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (selecting && button == 0) {
+            var current = chunkAt(x, y);
+            if (current != null && !current.equals(selected)) {
+                selected = current;
+                updateButtons();
+            }
+            return true;
+        }
         if (!panning || button == 0) return super.mouseDragged(x, y, button, dx, dy);
         offsetX -= dx;
         offsetY -= dy;
@@ -331,6 +399,10 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (selecting && button == 0) {
+            selecting = false;
+            return true;
+        }
         if (panning && button != 0) {
             panning = false;
             return true;

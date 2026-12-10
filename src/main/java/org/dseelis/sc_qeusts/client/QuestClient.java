@@ -12,6 +12,7 @@ import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestCompletionToast;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
+import org.dseelis.sc_qeusts.client.ui.QuestLinkStyle;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
@@ -49,6 +50,7 @@ public final class QuestClient {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.sc_qeusts");
     private static final ModConfigSpec CONFIG;
     public static final ModConfigSpec.EnumValue<RecipeViewer.Viewer> VIEWER;
+    public static final ModConfigSpec.EnumValue<QuestLinkStyle.Style> LINK_STYLE;
     public static final ModConfigSpec.BooleanValue SHOW_INVENTORY;
     public static final ModConfigSpec.BooleanValue SHOW_QUEST_LABELS;
     public static final ModConfigSpec.BooleanValue SHOW_QUEST_HOVER_TITLE;
@@ -67,6 +69,7 @@ public final class QuestClient {
 
     static {
         var builder = new ModConfigSpec.Builder();
+        LINK_STYLE = builder.defineEnum("questLinkStyle", QuestLinkStyle.Style.LINE);
         VIEWER = builder.comment("Recipe viewer used by the quest journal.")
                 .defineEnum("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = builder.define("showInventoryButton", true);

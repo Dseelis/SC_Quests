@@ -10,7 +10,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import static org.dseelis.sc_qeusts.client.editor.QuestEditorScreen.tr;
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 
-final class QuestColorPicker extends QuestUiScreen {
+public final class QuestColorPicker extends QuestUiScreen {
     private final Screen parent;
     private final Consumer<String> apply;
     private final float[] hsv;
@@ -19,7 +19,7 @@ final class QuestColorPicker extends QuestUiScreen {
     private int radius;
     private int dragging;
 
-    QuestColorPicker(Screen parent, String hex, Consumer<String> apply) {
+    public QuestColorPicker(Screen parent, String hex, Consumer<String> apply) {
         super(tr("color_wheel"));
         this.parent = parent;
         this.apply = apply;

@@ -5,6 +5,7 @@ import org.dseelis.sc_qeusts.config.QuestSettings;
 import org.dseelis.sc_qeusts.item.QuestBookItem;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.server.QuestServer;
+import org.dseelis.sc_qeusts.server.FtbWorldMigration;
 import org.dseelis.sc_qeusts.server.QuestTerritory;
 
 import net.minecraft.resources.ResourceLocation;
@@ -21,6 +22,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 @Mod(Sc_qeusts.MODID)
 public final class Sc_qeusts {
@@ -39,6 +41,7 @@ public final class Sc_qeusts {
             }
         });
         container.registerConfig(ModConfig.Type.COMMON, QuestSettings.SPEC);
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> FtbWorldMigration.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(QuestTerritory::started);
         NeoForge.EVENT_BUS.addListener(QuestTerritory::tickLoads);
         NeoForge.EVENT_BUS.addListener(QuestTerritory::onBreak);

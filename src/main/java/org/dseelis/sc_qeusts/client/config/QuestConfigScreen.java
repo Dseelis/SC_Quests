@@ -3,6 +3,7 @@ package org.dseelis.sc_qeusts.client.config;
 import org.dseelis.sc_qeusts.client.QuestClient;
 import org.dseelis.sc_qeusts.client.integration.RecipeViewer;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
+import org.dseelis.sc_qeusts.client.ui.QuestLinkStyle;
 import org.dseelis.sc_qeusts.config.QuestSettings;
 
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
@@ -35,6 +36,12 @@ public final class QuestConfigScreen {
                 .setDefaultValue(QuestClient.VIEWER.getDefault())
                 .setSaveConsumer(QuestClient.VIEWER::set)
                 .build());
+        client.addEntry(entries.startEnumSelector(Component.translatable("config.sc_qeusts.link_style"),
+                        QuestLinkStyle.Style.class, QuestClient.LINK_STYLE.get())
+                .setEnumNameProvider(style -> ((QuestLinkStyle.Style) style).label())
+                .setDefaultValue(QuestClient.LINK_STYLE.getDefault())
+                .setSaveConsumer(QuestClient.LINK_STYLE::set)
+                .build());
         appearance(builder, entries);
         builder.setSavingRunnable(() -> {
             QuestSettings.SPEC.save();
@@ -49,6 +56,7 @@ public final class QuestConfigScreen {
         toggle(category, entries, "territory.enabled", QuestSettings.TERRITORY_ENABLED);
         limit(category, entries, "claim_limit", QuestSettings.CLAIM_LIMIT);
         toggle(category, entries, "territory.force_enabled", QuestSettings.FORCE_LOAD_ENABLED);
+        toggle(category, entries, "territory.force_online_only", QuestSettings.FORCE_ONLINE_ONLY);
         limit(category, entries, "force_limit", QuestSettings.FORCE_LOAD_LIMIT);
         limit(category, entries, "server_force_limit", QuestSettings.SERVER_FORCE_LOAD_LIMIT);
         for (var permission : org.dseelis.sc_qeusts.network.TerritoryNetwork.Permission.values()) {

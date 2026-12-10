@@ -166,7 +166,7 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
         }
     }
 
-    public record ChapterLook(String group, String icon, String focus, MapStyle style, List<Marker> markers, GroupStyle groupStyle, boolean hidden, int fontSize) {
+    public record ChapterLook(String group, String icon, String focus, MapStyle style, List<Marker> markers, GroupStyle groupStyle, boolean hidden, int fontSize, boolean guide) {
         public static final ChapterLook DEFAULT = new ChapterLook("", "", "", MapStyle.DOTS);
         public ChapterLook {
             if (group == null) group = "";
@@ -191,19 +191,28 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
         }
 
         public ChapterLook(String group, String icon, String focus, MapStyle style, List<Marker> markers, GroupStyle groupStyle, boolean hidden) {
-            this(group, icon, focus, style, markers, groupStyle, hidden, 100);
+            this(group, icon, focus, style, markers, groupStyle, hidden, 100, false);
+        }
+
+        public ChapterLook(String group, String icon, String focus, MapStyle style, List<Marker> markers,
+                           GroupStyle groupStyle, boolean hidden, int fontSize) {
+            this(group, icon, focus, style, markers, groupStyle, hidden, fontSize, false);
+        }
+
+        public ChapterLook withGuide(boolean guide) {
+            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize, guide);
         }
 
         public ChapterLook withFocus(String focus) {
-            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize);
+            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize, guide);
         }
 
         public ChapterLook withMarkers(List<Marker> markers) {
-            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize);
+            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize, guide);
         }
 
         public ChapterLook withHidden(boolean hidden) {
-            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize);
+            return new ChapterLook(group, icon, focus, style, markers, groupStyle, hidden, fontSize, guide);
         }
     }
 

@@ -44,3 +44,13 @@ For a specific item, `ITEM` and `CRAFT` can match selected `components`, for exa
 `rules.visibility` accepts `VISIBLE`, `UNTIL_UNLOCKED` and `ALWAYS_HIDDEN`. Legacy `rules.hidden` migrates to `UNTIL_UNLOCKED` when enabled. Rules also control task order, minimum prerequisites, repeats and frame appearance. Use `shape` for the outline and `frameStyle` for `THEME`, `CLASSIC` or `STEAM_CORE`. Older quests default to `THEME`.
 
 Item rewards have `item`, `count` and optional stack `components`. Set `rewardMode` to `ALL`, `CHOICE` or `WEIGHTED`. Individual entries can carry a `weight`. In all-items mode, an entry with a stable `id` can use `autoClaim`. Set `rules.autoClaim` for automatic quest rewards or `rules.excludeFromBulk` to skip a quest during bulk claims. Player choice requires a manual claim. Experience points and levels are granted with the main reward.
+
+
+## Migrate FTB world data
+
+1. Import and publish the FTB quest book first. Keep the original chapter files in `config/ftbquests/quests/chapters/` so reward IDs can be matched.
+2. Copy the source world's `ftbteams/`, `ftbquests/` and `ftbchunks/` folders into the target world directory if you are migrating between worlds. The importer reads the FTB 1.21.1 SNBT format.
+3. As a game master, run `/scquests import-ftb preview`. Review the number of teams, progress records, reward claims, chunks and skipped entries.
+4. Run `/scquests import-ftb apply` to write the migration to SC Quests. The original FTB files remain available. Name and membership conflicts, existing quest records and existing claims are preserved. Claims and force-load flags follow the target server's limits.
+
+Party owners keep ownership. Other members become regular teammates. Personal FTB land creates a one-player team when there is no membership conflict. The importer carries over matching completed quests, task counts and fully claimed rewards. Partial rewards, repeatable cycles and mismatched IDs require manual review. FTB ranks and FTB-specific protection rules are outside the migration.

@@ -52,6 +52,9 @@ public final class QuestNetwork {
         registrar.playToServer(TerritoryNetwork.Request.TYPE, TerritoryNetwork.Request.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) QuestTerritory.handle(player, payload);
         });
+        registrar.optional().playToServer(TerritoryNetwork.BatchClaim.TYPE, TerritoryNetwork.BatchClaim.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) QuestTerritory.handleBatch(player, payload);
+        });
         registrar.playToServer(TerritoryNetwork.AccessRequest.TYPE, TerritoryNetwork.AccessRequest.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) QuestTerritory.handleAccess(player, payload);
         });
@@ -74,7 +77,7 @@ public final class QuestNetwork {
         registrar.playToClient(EditNotice.TYPE, EditNotice.CODEC, (payload, context) -> QuestClient.receive(payload));
     }
 
-    public enum Action { OPEN, REFRESH, CHECK, CLAIM, TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, CLAIM_ALL, SUBMIT_ITEM, REPEAT, RESET_QUEST, RESET_CHAPTER, COMPLETE_QUEST }
+    public enum Action { OPEN, REFRESH, CHECK, CLAIM, TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, CLAIM_ALL, SUBMIT_ITEM, REPEAT, RESET_QUEST, RESET_CHAPTER, COMPLETE_QUEST, TEAM_COLOR, TEAM_ICON, TEAM_TRUST, TEAM_UNTRUST }
 
     public record Request(Action action, String quest, String task) implements CustomPacketPayload {
         static final Type<Request> TYPE = new Type<>(Sc_qeusts.id("request"));

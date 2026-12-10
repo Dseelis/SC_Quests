@@ -57,8 +57,25 @@ public final class QuestServer {
     private Set<String> hiddenChapters = Set.of();
     private Map<QuestBook.Task, Predicate<ItemStack>> itemFilters = Map.of();
 
+    static QuestBook catalog(MinecraftServer server) throws IOException {
+        synchronized (SERVERS) {
+            var loaded = SERVERS.get(server);
+            if (loaded != null && loaded.resources == server.getResourceManager()) return loaded.book;
+        }
+        var source = QuestCatalog.source(server);
+        if (Files.notExists(source)) return QuestBook.load(server.getResourceManager());
+        try {
+            return QuestCatalog.load(source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException exception) {
+            throw new IOException("Invalid SC Quests catalog", exception);
+        }
+    }
+
     private static QuestServer forPlayer(ServerPlayer player) {
-        MinecraftServer server = player.serverLevel().getServer();
+        return forServer(player.serverLevel().getServer());
+    }
+
+    private static QuestServer forServer(MinecraftServer server) {
         QuestServer state;
         synchronized (SERVERS) {
             state = SERVERS.computeIfAbsent(server, key -> new QuestServer());
@@ -257,7 +274,7 @@ public final class QuestServer {
         }
 
         switch (request.action()) {
-            case TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE -> {
+            case TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, TEAM_COLOR, TEAM_ICON, TEAM_TRUST, TEAM_UNTRUST -> {
                 state.changeTeam(player, request);
                 return;
             }
@@ -387,7 +404,7 @@ public final class QuestServer {
         UUID id = player.getUUID();
         String username = player.getGameProfile().getName();
         String input = request.quest().strip();
-        ServerPlayer target = request.action() == QuestNetwork.Action.TEAM_INVITE
+        ServerPlayer target = request.action() == QuestNetwork.Action.TEAM_INVITE || request.action() == QuestNetwork.Action.TEAM_TRUST
                 ? server.getPlayerList().getPlayerByName(input) : null;
         var previousTeam = teams.team(id);
         QuestTeams.Notice notice = switch (request.action()) {
@@ -395,10 +412,14 @@ public final class QuestServer {
             case TEAM_INVITE -> teams.invite(id, target);
             case TEAM_JOIN -> teams.join(id, username, input);
             case TEAM_LEAVE -> teams.leave(id);
+            case TEAM_COLOR -> teams.style(id, input, false);
+            case TEAM_ICON -> teams.style(id, input, true);
+            case TEAM_TRUST -> teams.trust(id, target, null);
+            case TEAM_UNTRUST -> teams.trust(id, null, input);
             default -> throw new IllegalStateException("Unexpected team action " + request.action());
         };
         switch (notice) {
-            case CREATED, JOINED, LEFT -> {
+            case CREATED, JOINED, LEFT, STYLE_UPDATED, TRUST_UPDATED -> {
                 if (notice == QuestTeams.Notice.LEFT && previousTeam.members.isEmpty()) {
                     QuestTerritory.removeTeam(server, previousTeam.name);
                 }
