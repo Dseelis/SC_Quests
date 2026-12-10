@@ -26,6 +26,7 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
     private int ticks = 20;
     private int left;
     private int top;
+    private int panelHeight;
     private int panel;
 
     public TeamTerritoryAccessScreen(TeamTerritoryScreen parent, String team) {
@@ -38,7 +39,8 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
     protected void init() {
         panel = Math.min(width - 24, 320);
         left = (width - panel) / 2;
-        top = (height - 134) / 2;
+        panelHeight = 68 + TerritoryNetwork.Permission.values().length * 22;
+        top = (height - panelHeight) / 2;
         controls.clear();
         locks.clear();
         addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
@@ -100,12 +102,12 @@ public final class TeamTerritoryAccessScreen extends QuestUiScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float partialTick) {
-        drawDialog(graphics, parent, left - 8, top, left + panel + 8, top + 134, partialTick);
+        drawDialog(graphics, parent, left - 8, top, left + panel + 8, top + panelHeight, partialTick);
         graphics.text(font, QuestScreen.fitText(font, title, panel - 23), left, top + 9, ACCENT.value());
         Component info = access == null ? tr("loading") : access.team().isEmpty() ? tr("result.no_team")
                 : tr("visitor_rules", access.team());
         graphics.text(font, QuestScreen.fitText(font, info, panel), left, top + 27, MUTED.value());
-        if (feedback != null) graphics.text(font, QuestScreen.fitText(font, feedback, panel), left, top + 113, ACCENT.value());
+        if (feedback != null) graphics.text(font, QuestScreen.fitText(font, feedback, panel), left, top + panelHeight - 21, ACCENT.value());
         super.extractRenderState(graphics, x, y, partialTick);
     }
 

@@ -1,6 +1,9 @@
 package org.dseelis.sc_qeusts.client.journal;
 
 import org.dseelis.sc_qeusts.client.QuestClient;
+import org.dseelis.sc_qeusts.client.editor.QuestColorPicker;
+import org.dseelis.sc_qeusts.client.picker.QuestItemPicker;
+import org.dseelis.sc_qeusts.client.picker.QuestLinkPicker;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestConfirmScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
@@ -72,7 +75,7 @@ public final class TeamScreen extends QuestUiScreen {
         int panelHeight = Math.min(250, height - 12);
         panelTop = (height - panelHeight) / 2;
         panelBottom = panelTop + panelHeight;
-        listTop = panelTop + 56;
+        listTop = panelTop + 58;
         listBottom = panelBottom - 58;
         visibleRows = Math.max(1, (listBottom - listTop) / ROW_HEIGHT);
         offset = Mth.clamp(offset, 0, maxOffset());
@@ -103,15 +106,28 @@ public final class TeamScreen extends QuestUiScreen {
         } else {
             if (team.canInvite()) {
                 addInput(QuestNetwork.Action.TEAM_INVITE, tr("player_name"), tr("invite"), 16);
+                if (team.territoryAvailable() && team.trustedPlayers() != null) {
+                    addRenderableWidget(Button.builder(tr("trust"), button -> openTrusted())
+                            .bounds(left + 52, panelBottom - 54, Math.min(106, Math.max(0, panelWidth - 174)), 18)
+                            .build(QuestButton::new));
+                }
+                addRenderableWidget(Button.builder(tr("color"), button ->
+                                minecraft.setScreen(new QuestColorPicker(this, "%06X".formatted(teamColor() & 0xFFFFFF),
+                                        hex -> send(QuestNetwork.Action.TEAM_COLOR, hex))))
+                        .bounds(right - 108, panelTop + 33, 50, 18).build(QuestButton::new));
+                addRenderableWidget(Button.builder(tr("icon"), button ->
+                                minecraft.setScreen(new QuestItemPicker(this, team.icon() == null ? "" : team.icon(),
+                                        false, icon -> send(QuestNetwork.Action.TEAM_ICON, icon))))
+                        .bounds(right - 55, panelTop + 33, 50, 18).build(QuestButton::new));
             }
             addRenderableWidget(Button.builder(tr("leave"), button -> confirmLeave())
                     .bounds(right - 119, panelBottom - 54, 114, 18).build(QuestButton::new));
         }
         if (maxOffset() > 0) {
             var up = addRenderableWidget(Button.builder(Component.literal("↑"), button -> scroll(-1))
-                    .bounds(right - 45, panelTop + 35, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_UP, true)));
+                    .bounds(left + 5, panelBottom - 54, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_UP, true)));
             var down = addRenderableWidget(Button.builder(Component.literal("↓"), button -> scroll(1))
-                    .bounds(right - 23, panelTop + 35, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_DOWN, true)));
+                    .bounds(left + 27, panelBottom - 54, 18, 18).build(builder -> new QuestButton(builder, QuestTheme.Icon.ARROW_DOWN, true)));
             up.active = offset > 0;
             down.active = offset < maxOffset();
         }
@@ -198,6 +214,44 @@ public final class TeamScreen extends QuestUiScreen {
         }
     }
 
+    private void openTrusted() {
+        if (team == null || team.trustedPlayers() == null) return;
+        var entries = new java.util.ArrayList<>(team.trustedPlayers());
+        entries.addFirst(new QuestTeams.TrustedPlayer(null, ""));
+        minecraft.setScreen(new QuestLinkPicker<>(this, tr("trust"), entries,
+                entry -> entry.id() == null ? tr("trust_add") : tr("trust_remove", entry.name()),
+                QuestTeams.TrustedPlayer::name, entry -> {
+                    if (entry.id() == null) {
+                        openTrustPicker();
+                        return;
+                    }
+                    minecraft.setScreen(new QuestConfirmScreen(confirmed -> {
+                        minecraft.setScreen(this);
+                        if (confirmed) send(QuestNetwork.Action.TEAM_UNTRUST, entry.id().toString());
+                    }, tr("trust"), tr("trust_remove_confirm", entry.name())));
+                }, tr("player_name"), tr("trust_empty")));
+    }
+
+    private void openTrustPicker() {
+        if (minecraft.getConnection() == null || team == null) return;
+        var players = minecraft.getConnection().getOnlinePlayers().stream()
+                .map(entry -> entry.getProfile().name())
+                .filter(name -> team.members().stream().noneMatch(member -> member.name().equalsIgnoreCase(name)))
+                .filter(name -> team.trustedPlayers().stream().noneMatch(member -> member.name().equalsIgnoreCase(name)))
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        minecraft.setScreen(new QuestLinkPicker<>(this, tr("trust_add"), players, Component::literal,
+                name -> name.toLowerCase(java.util.Locale.ROOT), name -> send(QuestNetwork.Action.TEAM_TRUST, name),
+                tr("player_name"), tr("trust_empty")));
+    }
+
+    private int teamColor() {
+        return team.color() == null ? ACCENT.value() : 0xFF000000 | team.color();
+    }
+
+    boolean supportsBatchClaims() {
+        return team != null && Boolean.TRUE.equals(team.batchClaims());
+    }
+
     public void update() {
         if (!Objects.equals(team, journal.teamView())) {
             rebuildWidgets();
@@ -227,7 +281,14 @@ public final class TeamScreen extends QuestUiScreen {
                 graphics.text(font, tr("no_invitations"), left + 5, listTop + 4, MUTED.value());
             }
         } else {
-            graphics.text(font, truncated(tr("named", team.name()), right - left - 55), left + 5, panelTop + 40, ACCENT.value());
+            int titleLeft = left + 5;
+            if (team.icon() != null) {
+                graphics.item(QuestScreen.iconStack(team.icon()), titleLeft, panelTop + 35);
+                titleLeft += 19;
+            }
+            int titleRight = right - (team.canInvite() ? 112 : 5);
+            graphics.text(font, truncated(tr("named", team.name()), Math.max(0, titleRight - titleLeft)),
+                    titleLeft, panelTop + 40, teamColor());
             for (int index = offset; index < Math.min(offset + visibleRows, team.members().size()); index++) {
                 QuestTeams.Member member = team.members().get(index);
                 int y = listTop + (index - offset) * ROW_HEIGHT;

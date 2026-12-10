@@ -7,6 +7,7 @@ import org.dseelis.sc_qeusts.client.picker.QuestLinkPicker;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestText;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
+import org.dseelis.sc_qeusts.client.ui.QuestLinkStyle;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
@@ -51,6 +52,8 @@ public final class QuestScreen extends QuestUiScreen {
     private QuestBook.View editorView;
     private Button teamButton;
     private Button searchButton;
+    private Button nowButton;
+    private Button guideButton;
     private Button editorButton;
     private Button preferencesButton;
     private Button claimAllButton;
@@ -139,6 +142,12 @@ public final class QuestScreen extends QuestUiScreen {
         searchButton = addRenderableWidget(Button.builder(tr("search"), widget -> openSearch())
                 .bounds(width - 193, 9, 21, 18).tooltip(Tooltip.create(tr("search")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.SEARCH, true)));
+        nowButton = addRenderableWidget(Button.builder(tr("now"), widget -> openNow())
+                .bounds(width - 251, 9, 54, 18).tooltip(Tooltip.create(tr("now_hint")))
+                .build(QuestButton::new));
+        guideButton = addRenderableWidget(Button.builder(tr("guides"), widget -> openGuides())
+                .bounds(width - 309, 9, 54, 18).tooltip(Tooltip.create(tr("guides_hint")))
+                .build(QuestButton::new));
         editorButton = addRenderableWidget(Button.builder(tr("editor_button"), widget -> {
             if (canOpenEditor()) {
                 minecraft.setScreen(new QuestEditorScreen(this, editorView));
@@ -171,6 +180,16 @@ public final class QuestScreen extends QuestUiScreen {
         if (searchButton != null) {
             searchButton.setX(width - 193 - offset);
             searchButton.active = view != null && !view.book().quests().isEmpty();
+        }
+        if (nowButton != null) {
+            nowButton.setX(width - 251 - offset);
+            nowButton.active = view != null;
+        }
+        if (guideButton != null) {
+            guideButton.setX(Math.max(MARGIN, width - 309 - offset));
+            guideButton.setWidth(Math.max(0, nowButton.getX() - guideButton.getX() - 4));
+            guideButton.visible = view != null && view.book().chapters().stream().anyMatch(entry -> entry.look().guide());
+            guideButton.active = guideButton.visible;
         }
         if (editorButton != null) {
             editorButton.visible = showEditor;
@@ -316,16 +335,21 @@ public final class QuestScreen extends QuestUiScreen {
     private void renderPackHeader(GuiGraphicsExtractor graphics) {
         var pack = view == null ? QuestBook.PackInfo.DEFAULT : view.book().pack();
         int left = MARGIN + 4;
+        int right = (guideButton.visible ? guideButton : nowButton).getX();
+        if (right - left < 20) return;
         graphics.item(iconStack(pack.icon()), left, 10);
         int textX = left + 22;
-        graphics.text(font, fit(packName(), Math.max(0, searchButton.getX() - textX - 6)),
+        graphics.text(font, fit(packName(), Math.max(0, right - textX - 6)),
                 textX, 14, ACCENT.value());
     }
 
     private void renderChapters(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Rect panel = new Rect(MARGIN, TOP, chapterRight, bottom);
         graphics.fill(panel.left, panel.top, panel.right, panel.bottom, PANEL.value());
-        graphics.text(font, fit(tr("chapters"), panel.width() - 12), panel.left + 6, TOP + 7, MUTED.value());
+        var overview = new Rect(panel.left, TOP, panel.right, TOP + 21);
+        graphics.text(font, fit(tr("chapters"), panel.width() - 12), panel.left + 6, TOP + 7,
+                overview.contains(mouseX, mouseY) ? ACCENT.value() : MUTED.value());
+        hits.add(new Hit(overview, this::openOverview, tr("overview")));
         Rect rows = new Rect(panel.left, TOP + 21, panel.right, bottom);
         graphics.enableScissor(rows.left, rows.top, rows.right, rows.bottom);
         var chapters = QuestChapterRows.build(view.book().chapters(), collapsedGroups);
@@ -383,11 +407,8 @@ public final class QuestScreen extends QuestUiScreen {
                 if (parent.chapter().equals(chapter) && quest.linkLines().showsFrom(parent.linkLines())) {
                     int startX = mapX(parent.x());
                     int startY = mapY(parent.y());
-                    int middle = (startX + x) / 2;
                     int color = view.status().get(id).complete() ? LINK_COMPLETED.value() : LINK.value();
-                    horizontal(graphics, startX, middle, startY, color);
-                    graphics.fill(middle, Math.min(startY, y), middle + 1, Math.max(startY, y) + 1, color);
-                    horizontal(graphics, middle, x, y, color);
+                    QuestLinkStyle.draw(graphics, QuestClient.LINK_STYLE.get(), startX, startY, x, y, color);
                 }
             }
         }
@@ -986,6 +1007,100 @@ public final class QuestScreen extends QuestUiScreen {
                 QuestBook.Quest::id, this::jumpTo));
     }
 
+    private void openGuides() {
+        if (view == null) return;
+        var chapters = new LinkedHashMap<String, QuestBook.Chapter>();
+        for (var entry : view.book().chapters()) {
+            if (entry.look().guide()) chapters.put(entry.id(), entry);
+        }
+        var entries = quests.values().stream().filter(quest -> chapters.containsKey(quest.chapter()))
+                .filter(quest -> view.status().get(quest.id()).unlocked()).toList();
+        minecraft.setScreen(new QuestLinkPicker<>(this, tr("guides"), entries,
+                quest -> displayPair(questTitle(quest), chapterTitle(chapters.get(quest.chapter()))),
+                QuestBook.Quest::id, quest -> {
+                    var current = quests.get(quest.id());
+                    if (current != null) jumpTo(current);
+                }, tr("guides_search"), tr("guides_empty")));
+    }
+
+    private void openOverview() {
+        if (view == null) return;
+        var chapters = new LinkedHashMap<String, QuestBook.Chapter>();
+        view.book().chapters().forEach(entry -> chapters.put(entry.id(), entry));
+        var contents = new LinkedHashMap<String, List<QuestBook.Quest>>();
+        for (var quest : quests.values()) {
+            contents.computeIfAbsent(quest.chapter(), ignored -> new ArrayList<>()).add(quest);
+        }
+        var status = view.status();
+        var entries = chapters.values().stream().map(entry -> {
+            var nodes = contents.getOrDefault(entry.id(), List.of());
+            int completed = (int) nodes.stream().filter(node -> status.get(node.id()).complete()).count();
+            var requirements = new LinkedHashSet<String>();
+            for (var node : nodes) {
+                for (var id : node.requires()) {
+                    var dependency = quests.get(id);
+                    if (dependency != null && !entry.id().equals(dependency.chapter())) {
+                        requirements.add(dependency.chapter());
+                    }
+                }
+            }
+            var label = tr("overview_progress", chapterTitle(entry), completed, nodes.size());
+            if (!requirements.isEmpty()) {
+                var names = Component.empty();
+                for (var id : requirements) {
+                    if (!names.getSiblings().isEmpty()) names.append(", ");
+                    names.append(chapterTitle(chapters.get(id)));
+                }
+                label = displayPair(label, tr("overview_requires", names));
+            }
+            return new ChapterOverview(entry.id(), label);
+        }).toList();
+        minecraft.setScreen(new QuestLinkPicker<>(this, tr("overview"), entries, ChapterOverview::label,
+                ChapterOverview::id, row -> {
+                    if (view != null && view.book().chapters().stream().anyMatch(entry -> entry.id().equals(row.id()))) {
+                        selectChapter(row.id());
+                    }
+                }, tr("overview_search"), tr("overview_empty")));
+    }
+
+    private record ChapterOverview(String id, Component label) {}
+
+    private void openNow() {
+        if (view == null) return;
+        var status = view.status();
+        var entries = quests.values().stream()
+                .filter(quest -> nowPriority(quest, status.get(quest.id())) < 3)
+                .sorted(java.util.Comparator.comparingInt(quest -> nowPriority(quest, status.get(quest.id()))))
+                .toList();
+        var chapters = new LinkedHashMap<String, QuestBook.Chapter>();
+        view.book().chapters().forEach(entry -> chapters.put(entry.id(), entry));
+        minecraft.setScreen(new QuestLinkPicker<>(this, tr("now"), entries, quest -> {
+            var title = questTitle(quest);
+            if (QuestClient.isPinned(quest.id())) title = Component.literal("★ ").append(title);
+            var state = status.get(quest.id());
+            Component detail = statusText(state, QuestBook.hasRewards(quest));
+            if (!state.complete()) {
+                var task = quest.tasks().stream().filter(goal -> state.active().contains(goal.id())
+                        && state.counts().getOrDefault(goal.id(), 0) < goal.count()).findFirst();
+                if (task.isPresent()) {
+                    var goal = task.get();
+                    detail = tr("now_progress", taskLabel(goal), state.counts().getOrDefault(goal.id(), 0), goal.count());
+                }
+            }
+            return displayPair(displayPair(title, detail), chapterTitle(chapters.get(quest.chapter())));
+        }, QuestBook.Quest::id, quest -> {
+            var current = quests.get(quest.id());
+            if (current != null) jumpTo(current);
+        }, tr("now_search"), tr("now_empty")));
+    }
+
+    private static int nowPriority(QuestBook.Quest quest, QuestBook.Status status) {
+        if (status == null) return 3;
+        if (status.complete() && !status.claimed() && QuestBook.hasRewards(quest)) return 0;
+        if (QuestClient.isPinned(quest.id())) return 1;
+        return status.unlocked() && !status.complete() ? 2 : 3;
+    }
+
     private void jumpTo(QuestBook.Quest quest) {
         selectChapter(quest.chapter());
         selectQuest(quest);
@@ -1080,10 +1195,6 @@ public final class QuestScreen extends QuestUiScreen {
             return REWARD_READY.value();
         }
         return status.complete() ? NODE_COMPLETED.value() : NODE_AVAILABLE.value();
-    }
-
-    private static void horizontal(GuiGraphicsExtractor graphics, int from, int to, int y, int color) {
-        graphics.fill(Math.min(from, to), y, Math.max(from, to) + 1, y + 1, color);
     }
 
     public static String language() {

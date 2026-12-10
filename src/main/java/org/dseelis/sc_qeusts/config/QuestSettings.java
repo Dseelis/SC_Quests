@@ -13,6 +13,7 @@ public final class QuestSettings {
     public static final ModConfigSpec.BooleanValue TERRITORY_ENABLED;
     public static final ModConfigSpec.IntValue CLAIM_LIMIT;
     public static final ModConfigSpec.BooleanValue FORCE_LOAD_ENABLED;
+    public static final ModConfigSpec.BooleanValue FORCE_ONLINE_ONLY;
     public static final ModConfigSpec.IntValue FORCE_LOAD_LIMIT;
     public static final ModConfigSpec.IntValue SERVER_FORCE_LOAD_LIMIT;
     public static final Map<Permission, ModConfigSpec.EnumValue<AccessPolicy>> TERRITORY_ACCESS;
@@ -32,6 +33,8 @@ public final class QuestSettings {
                 .defineInRange("claimLimit", 50, 0, Integer.MAX_VALUE);
         FORCE_LOAD_ENABLED = builder.comment("Enable ticking chunk tickets for team claims.")
                 .define("forceLoadEnabled", true);
+        FORCE_ONLINE_ONLY = builder.comment("Keep territory tickets only while a teammate is online.")
+                .define("forceLoadOnlineOnly", false);
         FORCE_LOAD_LIMIT = builder.comment("Maximum force-loaded chunks per team across all dimensions.")
                 .defineInRange("forceLoadLimit", 6, 0, Integer.MAX_VALUE);
         SERVER_FORCE_LOAD_LIMIT = builder.comment("Server-wide force-load limit for ordinary players. 0 means unlimited.")

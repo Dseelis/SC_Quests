@@ -17,7 +17,7 @@ public final class TerritoryNetwork {
     public enum Action { VIEW, CLAIM, RELEASE, FORCE, UNFORCE, TRANSFER, OVERLAY }
 
     public enum Permission {
-        BREAK, PLACE, USE;
+        BREAK, PLACE, USE, CONTAINER;
 
         public int mask() { return 1 << ordinal(); }
 
@@ -44,6 +44,36 @@ public final class TerritoryNetwork {
 
         @Override
         public Type<Request> type() { return TYPE; }
+    }
+
+    public record ClaimArea(int minX, int minZ, int maxX, int maxZ) {
+        private static final StreamCodec<ByteBuf, ClaimArea> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, ClaimArea::minX, ByteBufCodecs.VAR_INT, ClaimArea::minZ,
+                ByteBufCodecs.VAR_INT, ClaimArea::maxX, ByteBufCodecs.VAR_INT, ClaimArea::maxZ,
+                ClaimArea::new);
+
+        public boolean valid() {
+            return minX >= -MAX_CHUNK_COORDINATE && minZ >= -MAX_CHUNK_COORDINATE
+                    && maxX <= MAX_CHUNK_COORDINATE && maxZ <= MAX_CHUNK_COORDINATE
+                    && minX <= maxX && minZ <= maxZ
+                    && (long) maxX - minX <= 2 * MAP_RADIUS && (long) maxZ - minZ <= 2 * MAP_RADIUS;
+        }
+
+        public boolean contains(int x, int z) {
+            return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+        }
+    }
+
+    public record BatchClaim(Identifier dimension, ClaimArea area, String team) implements CustomPacketPayload {
+        static final Type<BatchClaim> TYPE = new Type<>(Sc_qeusts.id("territory_batch_claim"));
+        static final StreamCodec<ByteBuf, BatchClaim> CODEC = StreamCodec.composite(
+                Identifier.STREAM_CODEC, BatchClaim::dimension,
+                ClaimArea.CODEC, BatchClaim::area,
+                ByteBufCodecs.stringUtf8(24), BatchClaim::team,
+                BatchClaim::new);
+
+        @Override
+        public Type<BatchClaim> type() { return TYPE; }
     }
 
     public record Tile(int x, int z, String team, boolean forced) {

@@ -10,6 +10,7 @@ import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestConfirmScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestText;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
+import org.dseelis.sc_qeusts.client.ui.QuestLinkStyle;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
@@ -237,11 +238,8 @@ public final class QuestEditorScreen extends QuestUiScreen {
                     int startY = mapY(prerequisite.y);
                     int endX = mapX(node.x);
                     int endY = mapY(node.y);
-                    int middle = (startX + endX) / 2;
                     int color = selection.contains(node.id) || selection.contains(prerequisite.id) ? LINK_SELECTED.value() : LINK.value();
-                    line(graphics, startX, middle, startY, color);
-                    graphics.fill(middle, Math.min(startY, endY), middle + 1, Math.max(startY, endY) + 1, color);
-                    line(graphics, middle, endX, endY, color);
+                    QuestLinkStyle.draw(graphics, QuestClient.LINK_STYLE.get(), startX, startY, endX, endY, color);
                 }
             }
         }
@@ -754,6 +752,8 @@ public final class QuestEditorScreen extends QuestUiScreen {
         minecraft.setScreen(new QuestEditorFields(this, tr(entry == null ? "add_chapter" : "chapter_settings"),
                 List.of(new QuestEditorFields.Field("name", name, 100), new QuestEditorFields.Field("order", defaultOrder, 11),
                         new QuestEditorFields.Field("chapter_hidden", Boolean.toString(entry != null && entry.look().hidden()),
+                                5, QuestEditorFields.Picker.TOGGLE),
+                        new QuestEditorFields.Field("chapter_guide", Boolean.toString(entry != null && entry.look().guide()),
                                 5, QuestEditorFields.Picker.TOGGLE)),
                 values -> {
                     String title = values.getFirst().strip();
@@ -763,7 +763,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                     int order = QuestEditorFields.number(values.get(1), Integer.MIN_VALUE, Integer.MAX_VALUE, "order");
                     String id = entry == null ? QuestDraft.id("chapter") : entry.id();
                     var look = entry == null ? QuestBook.ChapterLook.DEFAULT : entry.look();
-                    draft.chapters.put(id, new QuestBook.Chapter(id, title, order, look.withHidden(Boolean.parseBoolean(values.get(2))), entry == null ? QuestBook.Texts.EMPTY : entry.texts()));
+                    draft.chapters.put(id, new QuestBook.Chapter(id, title, order, look.withHidden(Boolean.parseBoolean(values.get(2))).withGuide(Boolean.parseBoolean(values.get(3))), entry == null ? QuestBook.Texts.EMPTY : entry.texts()));
                     selectChapter(id);
                 }, entry == null ? null : () -> confirm("delete_chapter", () -> {
                     draft.removeChapter(entry.id());
@@ -850,7 +850,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                     draft.chapters.replaceAll((id, entry) -> {
                         var look = entry.look();
                         return group.equals(look.group()) ? new QuestBook.Chapter(id, entry.title(), entry.order(),
-                                new QuestBook.ChapterLook(name, look.icon(), look.focus(), look.style(), look.markers(), style, look.hidden(), look.fontSize()), entry.texts()) : entry;
+                                new QuestBook.ChapterLook(name, look.icon(), look.focus(), look.style(), look.markers(), style, look.hidden(), look.fontSize(), look.guide()), entry.texts()) : entry;
                     });
                     if (collapsedGroups.remove(group)) {
                         collapsedGroups.add(name);
@@ -888,7 +888,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
                     draft.chapters.put(entry.id(), new QuestBook.Chapter(entry.id(), entry.title(), entry.order(),
                             new QuestBook.ChapterLook(group, icon, look.focus(), style, look.markers(),
                                     draft.groupStyle(group, QuestBook.GroupStyle.DEFAULT), look.hidden(),
-                                    QuestEditorFields.number(values.get(3), 50, 200, "chapter_font_size")), entry.texts()));
+                                    QuestEditorFields.number(values.get(3), 50, 200, "chapter_font_size"), look.guide()), entry.texts()));
                     collapsedGroups.remove(group);
                 }, null));
     }
@@ -1045,10 +1045,6 @@ public final class QuestEditorScreen extends QuestUiScreen {
 
     private int chapterRows() {
         return Math.max(1, (height - 98 - TOP - 16) / 20);
-    }
-
-    private static void line(GuiGraphicsExtractor graphics, int x1, int x2, int y, int color) {
-        graphics.fill(Math.min(x1, x2), y, Math.max(x1, x2) + 1, y + 1, color);
     }
 
     private void headerButton(String key, int x, QuestTheme.Icon icon, Runnable action) {

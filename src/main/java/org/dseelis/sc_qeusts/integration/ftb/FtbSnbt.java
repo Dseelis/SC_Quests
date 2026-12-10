@@ -8,7 +8,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 
-final class FtbSnbt {
+public final class FtbSnbt {
     private final String source;
     private int index;
 
@@ -16,7 +16,7 @@ final class FtbSnbt {
         this.source = source;
     }
 
-    static CompoundTag parse(String text) {
+    public static CompoundTag parse(String text) {
         var reader = new FtbSnbt(text);
         reader.space();
         Tag tag = reader.value(0);
