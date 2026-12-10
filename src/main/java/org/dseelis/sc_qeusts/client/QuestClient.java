@@ -11,6 +11,7 @@ import org.dseelis.sc_qeusts.client.journal.TeamTerritoryScreen;
 import org.dseelis.sc_qeusts.client.journal.TeamTerritoryAccessScreen;
 import org.dseelis.sc_qeusts.client.ui.QuestCompletionToast;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
+import org.dseelis.sc_qeusts.client.ui.QuestLinkStyle;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 import org.dseelis.sc_qeusts.quest.QuestBook;
@@ -44,6 +45,7 @@ public final class QuestClient implements ClientModInitializer {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.sc_qeusts");
     private static final QuestConfig CONFIG = new QuestConfig("client");
     public static final QuestConfig.Value<RecipeViewer.Viewer> VIEWER;
+    public static final QuestConfig.Value<QuestLinkStyle.Style> LINK_STYLE;
     public static final QuestConfig.Value<Boolean> SHOW_INVENTORY;
     public static final QuestConfig.Value<Boolean> SHOW_QUEST_LABELS;
     public static final QuestConfig.Value<Boolean> SHOW_QUEST_HOVER_TITLE;
@@ -61,6 +63,7 @@ public final class QuestClient implements ClientModInitializer {
     private static final QuestNetwork.SnapshotReader SNAPSHOTS = new QuestNetwork.SnapshotReader();
 
     static {
+        LINK_STYLE = CONFIG.enumeration("questLinkStyle", QuestLinkStyle.Style.LINE);
         VIEWER = CONFIG.enumeration("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = CONFIG.bool("showInventoryButton", true);
         SHOW_QUEST_LABELS = CONFIG.bool("showQuestLabels", false);

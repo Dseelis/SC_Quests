@@ -1,6 +1,7 @@
 package org.dseelis.sc_qeusts;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -20,6 +21,7 @@ import org.dseelis.sc_qeusts.config.QuestSettings;
 import org.dseelis.sc_qeusts.item.QuestBookItem;
 import org.dseelis.sc_qeusts.network.QuestNetwork;
 import org.dseelis.sc_qeusts.server.QuestServer;
+import org.dseelis.sc_qeusts.server.FtbWorldMigration;
 import org.dseelis.sc_qeusts.server.QuestTerritory;
 
 public final class Sc_qeusts implements ModInitializer {
@@ -34,6 +36,7 @@ public final class Sc_qeusts implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(TOOLS_AND_UTILITIES).register(entries -> entries.accept(QUEST_BOOK));
         QuestSettings.SPEC.load();
         QuestNetwork.register();
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> FtbWorldMigration.register(dispatcher));
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> QuestServer.login(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> QuestServer.logout(handler.player));

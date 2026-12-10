@@ -53,6 +53,7 @@ public final class QuestNetwork {
         c2s.register(EditChunk.TYPE, EditChunk.CODEC);
         c2s.register(TerritoryNetwork.Request.TYPE, TerritoryNetwork.Request.CODEC);
         c2s.register(TerritoryNetwork.AccessRequest.TYPE, TerritoryNetwork.AccessRequest.CODEC);
+        c2s.register(TerritoryNetwork.BatchClaim.TYPE, TerritoryNetwork.BatchClaim.CODEC);
 
         var s2c = PayloadTypeRegistry.playS2C();
         s2c.register(Snapshot.TYPE, Snapshot.CODEC);
@@ -67,6 +68,8 @@ public final class QuestNetwork {
         ServerPlayNetworking.registerGlobalReceiver(EditChunk.TYPE, (payload, context) -> QuestServer.edit(context.player(), payload));
         ServerPlayNetworking.registerGlobalReceiver(TerritoryNetwork.Request.TYPE,
                 (payload, context) -> QuestTerritory.handle(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(TerritoryNetwork.BatchClaim.TYPE,
+                (payload, context) -> QuestTerritory.handleBatch(context.player(), payload));
         ServerPlayNetworking.registerGlobalReceiver(TerritoryNetwork.AccessRequest.TYPE,
                 (payload, context) -> QuestTerritory.handleAccess(context.player(), payload));
     }
@@ -75,7 +78,7 @@ public final class QuestNetwork {
         if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
     }
 
-    public enum Action { OPEN, REFRESH, CHECK, CLAIM, TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, CLAIM_ALL, SUBMIT_ITEM, REPEAT, RESET_QUEST, RESET_CHAPTER, COMPLETE_QUEST }
+    public enum Action { OPEN, REFRESH, CHECK, CLAIM, TEAM_CREATE, TEAM_INVITE, TEAM_JOIN, TEAM_LEAVE, CLAIM_ALL, SUBMIT_ITEM, REPEAT, RESET_QUEST, RESET_CHAPTER, COMPLETE_QUEST, TEAM_COLOR, TEAM_ICON, TEAM_TRUST, TEAM_UNTRUST }
 
     public record Request(Action action, String quest, String task) implements CustomPacketPayload {
         static final Type<Request> TYPE = new Type<>(Sc_qeusts.id("request"));

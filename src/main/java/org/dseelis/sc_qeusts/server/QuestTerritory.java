@@ -11,7 +11,11 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.dseelis.sc_qeusts.Sc_qeusts;
 import org.dseelis.sc_qeusts.config.QuestSettings;
@@ -46,6 +50,8 @@ public final class QuestTerritory extends SavedData {
     private final Map<ResourceLocation, Set<Long>> loaded = new HashMap<>();
     private int totalForced;
     private boolean loadingEnabled;
+    private boolean onlineOnly;
+    private Set<String> onlineTeams = Set.of();
 
     private static QuestTerritory get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, Sc_qeusts.MODID + "_territory");
@@ -181,17 +187,39 @@ public final class QuestTerritory extends SavedData {
 
     private void applyLoadingSettings(MinecraftServer server) {
         boolean enabled = forceEnabled();
-        if (enabled == loadingEnabled) return;
-        loadingEnabled = enabled;
+        boolean onlyOnline = enabled && QuestSettings.FORCE_ONLINE_ONLY.get();
+        Set<String> connected = Set.of();
+        if (onlyOnline) {
+            var teams = QuestProgress.get(server).teams;
+            var names = new HashSet<String>();
+            for (var player : server.getPlayerList().getPlayers()) {
+                var team = teams.team(player.getUUID());
+                if (team != null) names.add(team.name);
+            }
+            connected = names;
+        }
+        if (enabled == loadingEnabled && onlyOnline == onlineOnly && connected.equals(onlineTeams)) return;
+
         var levels = new HashMap<ResourceLocation, ServerLevel>();
         server.getAllLevels().forEach(level -> levels.put(level.dimension().location(), level));
-        claims.forEach((position, claim) -> {
-            ServerLevel level = levels.get(position.dimension());
-            if (level != null && claim.forced()) {
-                if (enabled) startLoading(level, position);
+        for (var name : forced.keySet()) {
+            boolean wasActive = loadsFor(name);
+            boolean becomesActive = enabled && (!onlyOnline || connected.contains(name));
+            if (wasActive == becomesActive) continue;
+            for (var position : byTeam.get(name)) {
+                var level = levels.get(position.dimension());
+                if (level == null || !claims.get(position).forced()) continue;
+                if (becomesActive) startLoading(level, position);
                 else stopLoading(position, level);
             }
-        });
+        }
+        loadingEnabled = enabled;
+        onlineOnly = onlyOnline;
+        onlineTeams = connected;
+    }
+
+    private boolean loadsFor(String team) {
+        return loadingEnabled && (!onlineOnly || onlineTeams.contains(team));
     }
 
     static void removeTeam(MinecraftServer server, String name) {
@@ -241,6 +269,94 @@ public final class QuestTerritory extends SavedData {
                 limits, overlay, tiles));
     }
 
+    public static void handleBatch(ServerPlayer player, BatchClaim request) {
+        var level = player.serverLevel();
+        if (!level.dimension().location().equals(request.dimension()) || !QuestServer.allowRequest(player, false)) return;
+        var territory = get(level.getServer());
+        var teams = QuestProgress.get(level.getServer()).teams;
+        var result = territory.claimArea(level, request, teams, teams.team(player.getUUID()),
+                QuestServer.canEdit(player), player.getUUID());
+        QuestNetwork.send(player, new Notice(result.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    private Result claimArea(ServerLevel level, BatchClaim request, QuestTeams teams, QuestTeams.Team own,
+                             boolean operator, java.util.UUID player) {
+        if (!QuestSettings.TERRITORY_ENABLED.get()) return Result.CLAIMS_DISABLED;
+        if (!request.area().valid() || !operator && (own == null || !own.owner().equals(player))) return Result.DENIED;
+        var team = operator && !request.team().isBlank() ? teams.named(request.team().strip()) : own;
+        if (team == null) return Result.NO_TEAM;
+        var area = request.area();
+        var eligible = new ArrayList<Position>();
+        boolean insideBorder = false;
+        for (int z = area.minZ(); z <= area.maxZ(); z++) {
+            for (int x = area.minX(); x <= area.maxX(); x++) {
+                var pos = new ChunkPos(x, z);
+                if (!level.getWorldBorder().isWithinBounds(pos)) continue;
+                insideBorder = true;
+                var key = new Position(request.dimension(), pos.toLong());
+                if (!claims.containsKey(key)) eligible.add(key);
+            }
+        }
+        if (eligible.isEmpty()) return insideBorder ? Result.OCCUPIED : Result.OUTSIDE_BORDER;
+        if (!operator && eligible.size() > QuestSettings.CLAIM_LIMIT.get() - count(team.name)) {
+            return Result.CLAIM_LIMIT_REACHED;
+        }
+        var claim = new Claim(team.name, false);
+        eligible.forEach(key -> put(key, claim));
+        return Result.OK;
+    }
+
+    record FtbClaim(String dimension, int x, int z, String team, boolean forced) {}
+
+    record FtbClaimResult(int added, int forced, int skipped) {}
+
+    static FtbClaimResult importFtb(MinecraftServer server, java.util.List<FtbClaim> imports, boolean apply) {
+        if (imports.isEmpty()) return new FtbClaimResult(0, 0, 0);
+        var state = get(server);
+        var levels = new HashMap<ResourceLocation, ServerLevel>();
+        server.getAllLevels().forEach(level -> levels.put(level.dimension().location(), level));
+        var planned = new LinkedHashMap<Position, Claim>();
+        var addedByTeam = new HashMap<String, Integer>();
+        var loadedByTeam = new HashMap<String, Integer>();
+        int forceCount = 0;
+        int skipped = 0;
+        for (var claim : imports) {
+            var dimension = ResourceLocation.tryParse(claim.dimension());
+            var level = levels.get(dimension);
+            var pos = new ChunkPos(claim.x(), claim.z());
+            var position = new Position(dimension, pos.toLong());
+            var existing = state.claims.get(position);
+            if (existing != null && existing.team().equals(claim.team())) continue;
+            if (existing != null || level == null || !level.getWorldBorder().isWithinBounds(pos)
+                    || planned.containsKey(position) || (long) state.count(claim.team())
+                    + addedByTeam.getOrDefault(claim.team(), 0) >= QuestSettings.CLAIM_LIMIT.get()) {
+                skipped++;
+                continue;
+            }
+            int global = QuestSettings.SERVER_FORCE_LOAD_LIMIT.get();
+            boolean force = claim.forced() && (long) state.forced.getOrDefault(claim.team(), 0)
+                    + loadedByTeam.getOrDefault(claim.team(), 0) < QuestSettings.FORCE_LOAD_LIMIT.get()
+                    && (global == 0 || (long) state.totalForced + forceCount < global);
+            if (force) {
+                forceCount++;
+                loadedByTeam.merge(claim.team(), 1, Integer::sum);
+            } else if (claim.forced()) {
+                skipped++;
+            }
+            planned.put(position, new Claim(claim.team(), force));
+            addedByTeam.merge(claim.team(), 1, Integer::sum);
+        }
+        if (apply) {
+            planned.forEach((position, claim) -> {
+                state.put(position, claim);
+                if (claim.forced() && state.loadsFor(claim.team())) {
+                    state.startLoading(levels.get(position.dimension()), position);
+                }
+            });
+        }
+        return new FtbClaimResult(planned.size(), forceCount, skipped);
+    }
+
     private int count(String team) {
         var owned = byTeam.get(team);
         return owned == null ? 0 : owned.size();
@@ -279,7 +395,7 @@ public final class QuestTerritory extends SavedData {
                 int serverLimit = QuestSettings.SERVER_FORCE_LOAD_LIMIT.get();
                 if (!operator && serverLimit > 0 && totalForced >= serverLimit) return Result.SERVER_FORCE_LIMIT_REACHED;
                 if (!level.getWorldBorder().isWithinBounds(pos)) return Result.OUTSIDE_BORDER;
-                startLoading(level, key);
+                if (loadsFor(old.team())) startLoading(level, key);
                 put(key, new Claim(old.team(), true));
             }
             case UNFORCE -> {
@@ -291,7 +407,13 @@ public final class QuestTerritory extends SavedData {
                 if (!operator) return Result.DENIED;
                 var recipient = teams.named(request.team().strip());
                 if (recipient == null) return Result.NO_TEAM;
-                if (!recipient.name.equals(old.team())) put(key, new Claim(recipient.name, old.forced()));
+                if (!recipient.name.equals(old.team())) {
+                    if (old.forced() && loadsFor(old.team()) != loadsFor(recipient.name)) {
+                        if (loadsFor(recipient.name)) startLoading(level, key);
+                        else stopLoading(key, level);
+                    }
+                    put(key, new Claim(recipient.name, old.forced()));
+                }
             }
             default -> { return Result.DENIED; }
         }
@@ -369,7 +491,9 @@ public final class QuestTerritory extends SavedData {
         if (claim == null || QuestServer.canEdit(player)) return false;
         var teams = QuestProgress.get(level.getServer()).teams;
         var owner = teams.named(claim.team());
-        return owner != null && owner != teams.team(player.getUUID()) && !allows(owner, permission);
+        if (owner == null || owner == teams.team(player.getUUID()) || allows(owner, permission)) return false;
+        return QuestSettings.TERRITORY_ACCESS.get(permission).get() == QuestSettings.AccessPolicy.DENY
+                || (owner.visitorLocks & permission.mask()) != 0 || !owner.trusted.containsKey(player.getUUID());
     }
 
     public static boolean canBreak(ServerPlayer player, BlockPos pos) {
@@ -381,6 +505,16 @@ public final class QuestTerritory extends SavedData {
     }
 
     public static boolean canUse(ServerPlayer player, BlockPos pos) {
+        var level = player.serverLevel();
+        if (level.getBlockEntity(pos) instanceof Container) {
+            if (denied(player, pos, Permission.CONTAINER)) return false;
+            var state = level.getBlockState(pos);
+            if (state.getBlock() instanceof ChestBlock && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE) {
+                var other = pos.relative(ChestBlock.getConnectedDirection(state));
+                return !denied(player, other, Permission.CONTAINER);
+            }
+            return true;
+        }
         return !denied(player, pos, Permission.USE);
     }
 }

@@ -62,7 +62,7 @@ final class QuestDraft {
             var markers = look.markers().stream().filter(marker -> marker.kind() != QuestBook.MarkerKind.LINK
                     || !marker.value().equals(id)).toList();
             return new QuestBook.Chapter(key, chapter.title(), chapter.order(), new QuestBook.ChapterLook(look.group(),
-                    look.icon(), look.focus().equals(id) ? "" : look.focus(), look.style(), markers, look.groupStyle(), look.hidden(), look.fontSize()), chapter.texts());
+                    look.icon(), look.focus().equals(id) ? "" : look.focus(), look.style(), markers, look.groupStyle(), look.hidden(), look.fontSize(), look.guide()), chapter.texts());
         });
         nodes.values().forEach(node -> {
             if (node.requires.remove(id)) {
@@ -134,7 +134,7 @@ final class QuestDraft {
                 ? new QuestBook.Marker(marker.kind(), ids.getOrDefault(marker.value(), marker.value()), marker.x(), marker.y(),
                         marker.size(), marker.tint(), marker.locked(), marker.layer()) : marker).toList();
         var incoming = new QuestBook.Chapter(chapterId, source.title(), source.order(), new QuestBook.ChapterLook(
-                look.group(), look.icon(), ids.getOrDefault(look.focus(), ""), look.style(), markers, groupStyle(look.group(), look.groupStyle()), look.hidden(), look.fontSize()), source.texts());
+                look.group(), look.icon(), ids.getOrDefault(look.focus(), ""), look.style(), markers, groupStyle(look.group(), look.groupStyle()), look.hidden(), look.fontSize(), look.guide()), source.texts());
         List<QuestBook.Quest> imported = new ArrayList<>();
         for (var quest : file.quests()) {
             var requires = quest.requires().stream().map(link -> ids.getOrDefault(link, link)).toList();

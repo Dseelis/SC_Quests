@@ -6,7 +6,7 @@
   "description": "Build quest chapters in game, reveal hidden objectives, and reward players as they explore. Teams share quest progress and can claim and force-load chunks.",
   "authors": ["Dseelis"],
   "license": "All Rights Reserved",
-  "icon": "assets/sc_qeusts/textures/item/quest_book.png",
+  "icon": "sc_qeusts.png",
   "environment": "*",
   "entrypoints": {
     "main": ["org.dseelis.sc_qeusts.Sc_qeusts"],

@@ -110,7 +110,7 @@ public final class FtbQuestImport {
                 var incoming = importedChapter.look();
                 var group = new QuestBook.GroupStyle(look.groupStyle().order(), incoming.groupStyle().icon(),
                         incoming.groupStyle().texts());
-                var updated = new QuestBook.ChapterLook(look.group(), incoming.icon(), look.focus(), look.style(), look.markers(), group, look.hidden(), look.fontSize());
+                var updated = new QuestBook.ChapterLook(look.group(), incoming.icon(), look.focus(), look.style(), look.markers(), group, look.hidden(), look.fontSize(), look.guide());
                 importedChapter = new QuestBook.Chapter(existingChapter.id(), importedChapter.title(),
                         existingChapter.order(), updated, importedChapter.texts());
                 refreshedChapters++;
