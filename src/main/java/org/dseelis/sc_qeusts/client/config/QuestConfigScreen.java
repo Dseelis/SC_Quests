@@ -25,6 +25,8 @@ public final class QuestConfigScreen {
         toggle(book, entries, "first_join", QuestSettings.GIVE_ON_FIRST_JOIN);
         toggle(book, entries, "after_death", QuestSettings.GIVE_AFTER_DEATH);
         toggle(client, entries, "inventory_button", QuestClient.SHOW_INVENTORY);
+        toggle(client, entries, "quest_labels", QuestClient.SHOW_QUEST_LABELS);
+        toggle(client, entries, "quest_hover_title", QuestClient.SHOW_QUEST_HOVER_TITLE);
         toggle(client, entries, "journeymap_territory", QuestClient.JOURNEYMAP_TERRITORY);
         territory(builder, entries);
         client.addEntry(entries.startEnumSelector(Component.translatable("config.sc_qeusts.recipe_viewer"),

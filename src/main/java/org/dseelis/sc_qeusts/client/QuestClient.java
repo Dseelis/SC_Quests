@@ -45,6 +45,8 @@ public final class QuestClient implements ClientModInitializer {
     private static final QuestConfig CONFIG = new QuestConfig("client");
     public static final QuestConfig.Value<RecipeViewer.Viewer> VIEWER;
     public static final QuestConfig.Value<Boolean> SHOW_INVENTORY;
+    public static final QuestConfig.Value<Boolean> SHOW_QUEST_LABELS;
+    public static final QuestConfig.Value<Boolean> SHOW_QUEST_HOVER_TITLE;
     public static final QuestConfig.Value<Boolean> JOURNEYMAP_TERRITORY;
     public static final QuestTheme.Options THEME;
     public static final QuestConfig.Value<Integer> CHAPTER_WIDTH;
@@ -61,6 +63,8 @@ public final class QuestClient implements ClientModInitializer {
     static {
         VIEWER = CONFIG.enumeration("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = CONFIG.bool("showInventoryButton", true);
+        SHOW_QUEST_LABELS = CONFIG.bool("showQuestLabels", false);
+        SHOW_QUEST_HOVER_TITLE = CONFIG.bool("showQuestHoverTitle", true);
         JOURNEYMAP_TERRITORY = CONFIG.bool("journeyMapTerritory", true);
         THEME = new QuestTheme.Options(CONFIG);
         CHAPTER_WIDTH = CONFIG.integer("layout.chapterWidth", 0, 0, 4096);
