@@ -1,5 +1,6 @@
 package org.dseelis.sc_qeusts.server;
 
+import org.dseelis.sc_qeusts.config.QuestSettings;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -42,7 +43,13 @@ public final class QuestTeams {
 
     public record Member(String name, boolean owner) {}
 
-    public record View(String name, boolean canInvite, List<Member> members, List<String> invitations) {}
+    public record View(String name, boolean canInvite, List<Member> members, List<String> invitations,
+                       Boolean territoryEnabled) {
+        public boolean territoryAvailable() {
+            // Snapshots from older servers omit this setting.
+            return !Boolean.FALSE.equals(territoryEnabled);
+        }
+    }
 
     enum Notice {
         CREATED, INVITED, JOINED, LEFT, ALREADY_IN_TEAM, NOT_IN_TEAM, INVALID_NAME, NAME_TAKEN,
@@ -110,12 +117,12 @@ public final class QuestTeams {
         if (team == null) {
             List<String> invitations = byName.values().stream().filter(t -> t.invitations.contains(player))
                     .map(t -> t.name).sorted(String.CASE_INSENSITIVE_ORDER).toList();
-            return new View(null, false, List.of(), invitations);
+            return new View(null, false, List.of(), invitations, QuestSettings.TERRITORY_ENABLED.get());
         }
         UUID owner = team.owner();
         List<Member> members = team.members.entrySet().stream()
                 .map(entry -> new Member(entry.getValue(), owner.equals(entry.getKey()))).toList();
-        return new View(team.name, owner.equals(player), members, List.of());
+        return new View(team.name, owner.equals(player), members, List.of(), QuestSettings.TERRITORY_ENABLED.get());
     }
 
     Notice create(UUID player, String username, String name) {

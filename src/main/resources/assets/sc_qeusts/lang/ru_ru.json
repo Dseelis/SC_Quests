@@ -568,7 +568,7 @@
   "config.sc_qeusts.journeymap_territory": "Показывать территорию команд в JourneyMap",
   "config.sc_qeusts.territory.category": "Территория",
   "config.sc_qeusts.territory.server_hint": "На выделенном сервере настройки меняются в его файле sc_qeusts-common.toml.",
-  "config.sc_qeusts.territory.enabled": "Включить занятие территорий",
+  "config.sc_qeusts.territory.enabled": "Включить приваты команд",
   "config.sc_qeusts.territory.claim_limit": "Лимит занятых чанков на команду",
   "config.sc_qeusts.territory.force_enabled": "Включить постоянную загрузку",
   "config.sc_qeusts.territory.force_limit": "Лимит постоянно загруженных чанков на команду",
