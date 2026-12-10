@@ -1,6 +1,7 @@
 package org.dseelis.sc_qeusts.client.journal;
 
 import org.dseelis.sc_qeusts.client.QuestClient;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.dseelis.sc_qeusts.client.config.QuestConfigScreen;
 import org.dseelis.sc_qeusts.client.editor.QuestEditorScreen;
 import org.dseelis.sc_qeusts.client.integration.RecipeViewer;
@@ -31,7 +32,7 @@ final class QuestPreferencesScreen extends QuestUiScreen {
     protected void init() {
         panel = Math.min(284, width - 32);
         left = (width - panel) / 2;
-        top = (height - 138) / 2;
+        top = (height - 180) / 2;
         addRenderableWidget(Button.builder(theme(), button -> {
             var choices = java.util.List.of(QuestTheme.Preset.choices());
             var current = QuestClient.THEME.preset.get().canonical();
@@ -45,17 +46,15 @@ final class QuestPreferencesScreen extends QuestUiScreen {
             QuestClient.VIEWER.save();
             button.setMessage(viewer());
         }).bounds(left, top + 49, panel, 18).build(QuestButton::new));
-        addRenderableWidget(Button.builder(inventory(), button -> {
-            QuestClient.SHOW_INVENTORY.set(!QuestClient.SHOW_INVENTORY.get());
-            QuestClient.SHOW_INVENTORY.save();
-            button.setMessage(inventory());
-        }).bounds(left, top + 72, panel, 18).build(QuestButton::new));
+        addToggle("preference_inventory", QuestClient.SHOW_INVENTORY, 72);
+        addToggle("preference_quest_labels", QuestClient.SHOW_QUEST_LABELS, 93);
+        addToggle("preference_quest_hover_title", QuestClient.SHOW_QUEST_HOVER_TITLE, 114);
         if (ModList.get().isLoaded("cloth_config")) {
             addRenderableWidget(Button.builder(tr("preferences_advanced"), button -> minecraft.setScreen(QuestConfigScreen.create(this)))
-                    .bounds(left, top + 103, panel / 2, 18).build(QuestButton::new));
+                    .bounds(left, top + 145, panel / 2, 18).build(QuestButton::new));
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), widget -> onClose())
-                .bounds(left + panel - 78, top + 103, 78, 18).build(QuestButton::new));
+                .bounds(left + panel - 78, top + 145, 78, 18).build(QuestButton::new));
     }
 
     private Component theme() {
@@ -66,13 +65,21 @@ final class QuestPreferencesScreen extends QuestUiScreen {
         return tr("preference_viewer", QuestClient.VIEWER.get().name());
     }
 
-    private Component inventory() {
-        return tr("preference_inventory", QuestEditorScreen.tr(QuestClient.SHOW_INVENTORY.get() ? "option_on" : "option_off"));
+    private void addToggle(String key, ModConfigSpec.BooleanValue value, int offset) {
+        addRenderableWidget(Button.builder(toggleLabel(key, value.get()), button -> {
+            value.set(!value.get());
+            value.save();
+            button.setMessage(toggleLabel(key, value.get()));
+        }).bounds(left, top + offset, panel, 18).build(QuestButton::new));
+    }
+
+    private Component toggleLabel(String key, boolean enabled) {
+        return tr(key, QuestEditorScreen.tr(enabled ? "option_on" : "option_off"));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        drawDialog(graphics, parent, left - 10, top, left + panel + 10, top + 131, partialTick);
+        drawDialog(graphics, parent, left - 10, top, left + panel + 10, top + 173, partialTick);
         graphics.text(font, title, left, top + 10, ACCENT.value());
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }

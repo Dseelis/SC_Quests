@@ -261,7 +261,7 @@ public final class QuestEditorScreen extends QuestUiScreen {
             drawMarkers(graphics, entry, QuestBook.MarkerLayer.BETWEEN);
         }
         graphics.nextStratum();
-        var labels = new QuestMapMarkers.NodeLabels(zoom);
+        var labels = QuestClient.SHOW_QUEST_LABELS.get() ? new QuestMapMarkers.NodeLabels(zoom) : null;
         for (QuestDraft.Node node : nodes) {
             int x = mapX(node.x);
             int y = mapY(node.y);
@@ -273,14 +273,14 @@ public final class QuestEditorScreen extends QuestUiScreen {
             if (selection.contains(node.id)) {
                 QuestNodeFrame.highlight(graphics, x, y, radius, NODE_SELECTED.value());
             }
-            if (zoom >= 1) {
+            if (labels != null && zoom >= 1) {
                 var label = QuestScreen.questTitle(node.id, node.title, node.texts);
                 if (node.rules.permanentlyHidden()) label = Component.literal("⊘ ").append(label);
                 labels.add(label, x, y, radius, TEXT.value(), selection.contains(node.id));
             }
         }
         if (entry != null) {
-            labels.draw(graphics, font, entry.look().fontSize());
+            if (labels != null) labels.draw(graphics, font, entry.look().fontSize());
             graphics.nextStratum();
             drawMarkers(graphics, entry, QuestBook.MarkerLayer.FRONT);
         }

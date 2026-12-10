@@ -410,7 +410,7 @@ public final class QuestScreen extends QuestUiScreen {
             drawMarkers(graphics, current, area, QuestBook.MarkerLayer.BETWEEN);
         }
         graphics.nextStratum();
-        var labels = new QuestMapMarkers.NodeLabels(zoom);
+        var labels = QuestClient.SHOW_QUEST_LABELS.get() ? new QuestMapMarkers.NodeLabels(zoom) : null;
         for (QuestBook.Quest quest : chapterQuests) {
             int x = mapX(quest.x());
             int y = mapY(quest.y());
@@ -429,9 +429,13 @@ public final class QuestScreen extends QuestUiScreen {
             }
             boolean focused = quest.id().equals(selected) || area.contains(mouseX, mouseY) && node.contains(mouseX, mouseY);
             if (focused) QuestNodeFrame.highlight(graphics, x, y, radius, NODE_SELECTED.value());
-            Component title = questTitle(quest);
-            labels.add(title, x, y, radius, status.unlocked() ? TEXT.value() : MUTED.value(), focused);
-            Component tooltip = tr("node", title, statusText(status, QuestBook.hasRewards(quest)));
+            if (labels != null) {
+                labels.add(questTitle(quest), x, y, radius, status.unlocked() ? TEXT.value() : MUTED.value(), focused);
+            }
+            Component tooltip = statusText(status, QuestBook.hasRewards(quest));
+            if (QuestClient.SHOW_QUEST_HOVER_TITLE.get()) {
+                tooltip = tr("node", questTitle(quest), tooltip);
+            }
             String iconItem = QuestBook.iconItem(quest.icon());
             if (!QuestBook.validItem(iconItem)) {
                 tooltip = tooltip.copy().append("\n").append(tr("missing_icon", iconItem));
@@ -439,7 +443,7 @@ public final class QuestScreen extends QuestUiScreen {
             hits.add(new Hit(node.clip(area), () -> selectQuest(quest), tooltip, () -> questMenu(quest)));
         }
         if (current != null) {
-            labels.draw(graphics, font, current.look().fontSize());
+            if (labels != null) labels.draw(graphics, font, current.look().fontSize());
             graphics.nextStratum();
             drawMarkers(graphics, current, area, QuestBook.MarkerLayer.FRONT);
         }
@@ -464,7 +468,8 @@ public final class QuestScreen extends QuestUiScreen {
                 int radius = Math.max(9, QuestMapMarkers.radius(marker, zoom));
                 var box = new Rect(x - radius, y - radius, x + radius + 1, y + radius + 1);
                 if (box.intersects(area)) {
-                    hits.add(new Hit(box.clip(area), () -> jumpTo(linked), questTitle(linked), () -> questMenu(linked)));
+                    Component tooltip = QuestClient.SHOW_QUEST_HOVER_TITLE.get() ? questTitle(linked) : null;
+                    hits.add(new Hit(box.clip(area), () -> jumpTo(linked), tooltip, () -> questMenu(linked)));
                 }
             }
         }
