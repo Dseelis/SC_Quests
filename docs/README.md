@@ -8,6 +8,8 @@ Select a chapter on the left, then a quest on the map. Drag the panel dividers t
 
 Click an item in a collection or crafting task, or an item reward, to open its recipe. For tags, the displayed item determines the recipe. Select EMI, JEI or REI in journal settings or set `recipeViewer` in `config/sc_qeusts-client.toml`. Auto tries EMI, JEI, then REI. Closing the recipe returns to the selected quest. The inventory shortcut appears by the viewer search when available, with a sidebar or inventory shortcut as a fallback.
 
+The journal gear has two map text settings. **Quest labels on the map** defaults to off and uses the existing zoom and spacing rules when enabled. **Quest name on hover** defaults to on. Turning it off keeps quest status in the hover tooltip.
+
 ## Play with a team
 
 Open **Team**, enter a name and create the team. The owner can type part of an online player's name, select a suggestion by skin or nickname, then send an invitation. The recipient can accept in the team window. A new team starts its own progression. Leaving restores the player's personal progression.

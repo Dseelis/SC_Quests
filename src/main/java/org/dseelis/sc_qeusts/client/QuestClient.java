@@ -50,6 +50,8 @@ public final class QuestClient {
     private static final ModConfigSpec CONFIG;
     public static final ModConfigSpec.EnumValue<RecipeViewer.Viewer> VIEWER;
     public static final ModConfigSpec.BooleanValue SHOW_INVENTORY;
+    public static final ModConfigSpec.BooleanValue SHOW_QUEST_LABELS;
+    public static final ModConfigSpec.BooleanValue SHOW_QUEST_HOVER_TITLE;
     public static final ModConfigSpec.BooleanValue JOURNEYMAP_TERRITORY;
     public static final QuestTheme.Options THEME;
     public static final ModConfigSpec.IntValue CHAPTER_WIDTH;
@@ -68,6 +70,8 @@ public final class QuestClient {
         VIEWER = builder.comment("Recipe viewer used by the quest journal.")
                 .defineEnum("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = builder.define("showInventoryButton", true);
+        SHOW_QUEST_LABELS = builder.define("showQuestLabels", false);
+        SHOW_QUEST_HOVER_TITLE = builder.define("showQuestHoverTitle", true);
         JOURNEYMAP_TERRITORY = builder.comment("Show claimed chunks in JourneyMap when available.").define("journeyMapTerritory", true);
         THEME = new QuestTheme.Options(builder);
         builder.push("layout");
