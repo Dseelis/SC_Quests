@@ -81,9 +81,13 @@ public final class TeamScreen extends QuestUiScreen {
                 .bounds(right - 18, panelTop + 5, 18, 18)
                 .tooltip(Tooltip.create(Component.translatable("gui.cancel")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
-        addRenderableWidget(Button.builder(TeamTerritoryScreen.tr("title"), button ->
+        var territory = addRenderableWidget(Button.builder(TeamTerritoryScreen.tr("title"), button ->
                         minecraft.setScreen(new TeamTerritoryScreen(this)))
                 .bounds(right - 122, panelTop + 5, 100, 18).build(QuestButton::new));
+        territory.active = team != null && team.territoryAvailable();
+        if (team != null && !territory.active) {
+            territory.setTooltip(Tooltip.create(TeamTerritoryScreen.tr("result.claims_disabled")));
+        }
         if (team == null) {
             return;
         }

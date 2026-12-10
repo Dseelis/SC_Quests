@@ -177,8 +177,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void updateButtons() {
         if (claim == null || targetTeam == null) return;
-        boolean operator = view != null && view.operator();
-        boolean owner = view != null && view.owner();
+        boolean enabled = view != null && view.limits().enabled();
+        boolean operator = enabled && view.operator();
+        boolean owner = enabled && view.owner();
         var tile = selectedTile();
         boolean hasTarget = selected != null && inView(selected);
         boolean canChange = hasTarget && (operator || owner && (tile == null || tile.team().equals(view.team())));
@@ -186,9 +187,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
         targetTeam.active = operator;
         if (!operator && getFocused() == targetTeam) setFocused(null);
         transfer.visible = operator;
-        transfer.active = operator && view.limits().enabled() && hasTarget && tile != null && !target.isBlank();
-        access.active = view != null && (!view.team().isEmpty() || operator && (!target.isBlank() || tile != null));
-        claim.active = canChange && (tile != null || view.limits().enabled() && (!view.team().isEmpty() || operator && !target.isBlank()));
+        transfer.active = operator && hasTarget && tile != null && !target.isBlank();
+        access.active = enabled && (!view.team().isEmpty() || operator && (!target.isBlank() || tile != null));
+        claim.active = canChange && (tile != null || !view.team().isEmpty() || operator && !target.isBlank());
         force.active = canChange && tile != null && (tile.forced() || view.limits().forceEnabled());
         claim.setMessage(tr(tile == null ? "claim" : "release"));
         force.setMessage(tr(tile != null && tile.forced() ? "unforce" : "force"));

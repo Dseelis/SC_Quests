@@ -568,7 +568,7 @@
   "config.sc_qeusts.journeymap_territory": "Show team territory in JourneyMap",
   "config.sc_qeusts.territory.category": "Territory",
   "config.sc_qeusts.territory.server_hint": "On a dedicated server, edit its sc_qeusts-common.toml.",
-  "config.sc_qeusts.territory.enabled": "Enable territory claims",
+  "config.sc_qeusts.territory.enabled": "Enable team territories",
   "config.sc_qeusts.territory.claim_limit": "Claims per team",
   "config.sc_qeusts.territory.force_enabled": "Enable force-loading",
   "config.sc_qeusts.territory.force_limit": "Force-loaded chunks per team",

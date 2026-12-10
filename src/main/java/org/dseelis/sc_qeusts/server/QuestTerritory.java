@@ -240,7 +240,7 @@ public final class QuestTerritory extends SavedData {
         var tiles = new ArrayList<Tile>();
         var limits = new Limits(QuestSettings.TERRITORY_ENABLED.get(), forceEnabled(), QuestSettings.CLAIM_LIMIT.get(),
                 QuestSettings.FORCE_LOAD_LIMIT.get(), QuestSettings.SERVER_FORCE_LOAD_LIMIT.get());
-        if (!overlay || limits.enabled()) {
+        if (limits.enabled()) {
             for (int z = request.z() - MAP_RADIUS; z <= request.z() + MAP_RADIUS; z++) {
                 for (int x = request.x() - MAP_RADIUS; x <= request.x() + MAP_RADIUS; x++) {
                     Claim claim = territory.claims.get(new Position(request.dimension(), ChunkPos.pack(x, z)));
@@ -259,6 +259,7 @@ public final class QuestTerritory extends SavedData {
     }
 
     private Result change(ServerPlayer player, Request request, QuestTeams teams, QuestTeams.Team own, boolean operator) {
+        if (!QuestSettings.TERRITORY_ENABLED.get()) return Result.CLAIMS_DISABLED;
         if (!operator && (own == null || !own.owner().equals(player.getUUID()))) return Result.DENIED;
         var level = player.level();
         var pos = new ChunkPos(request.x(), request.z());
@@ -266,7 +267,6 @@ public final class QuestTerritory extends SavedData {
         var old = claims.get(key);
         Action action = request.action();
         if (action == Action.CLAIM) {
-            if (!QuestSettings.TERRITORY_ENABLED.get()) return Result.CLAIMS_DISABLED;
             if (old != null) return Result.OCCUPIED;
             if (!level.getWorldBorder().isWithinBounds(pos)) return Result.OUTSIDE_BORDER;
             var team = operator && !request.team().isBlank() ? teams.named(request.team().strip()) : own;
@@ -301,7 +301,6 @@ public final class QuestTerritory extends SavedData {
             }
             case TRANSFER -> {
                 if (!operator) return Result.DENIED;
-                if (!QuestSettings.TERRITORY_ENABLED.get()) return Result.CLAIMS_DISABLED;
                 var recipient = teams.named(request.team().strip());
                 if (recipient == null) return Result.NO_TEAM;
                 if (!recipient.name.equals(old.team())) put(key, new Claim(recipient.name, old.forced()));
@@ -322,6 +321,11 @@ public final class QuestTerritory extends SavedData {
         var progress = QuestProgress.get(player.level().getServer());
         var own = progress.teams.team(player.getUUID());
         boolean operator = QuestServer.canEdit(player);
+        if (!QuestSettings.TERRITORY_ENABLED.get()) {
+            PacketDistributor.sendToPlayer(player, new Access("", 0, 0, 0, false, operator));
+            PacketDistributor.sendToPlayer(player, new Notice("claims_disabled"));
+            return;
+        }
         var team = request.team().isBlank() ? own : progress.teams.named(request.team().strip());
         if (team == null || team != own && !operator) {
             PacketDistributor.sendToPlayer(player, new Access("", 0, 0, 0, false, operator));

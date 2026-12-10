@@ -20,6 +20,8 @@ Crafts, kills and checkmarks advance the shared quest. Inventory tasks add up ma
 
 Open **Team → Territory Map**. Left-click a chunk to select it, right-drag to pan and scroll to zoom. The map draws terrain received by the client in the current dimension. Gold marks a force-loaded chunk. The default allowance is **50 claimed chunks per team**, including up to **6 force-loaded chunks**, across all dimensions.
 
+In **Journal settings → Advanced → Territory**, the **Enable team territories** switch controls the feature. On a dedicated server, set `territory.enabled` in `config/sc_qeusts-common.toml` on the server. When disabled, the team map button is locked, protection and force-loading pause, and existing claims are kept for re-enabling.
+
 The owner sets visitor permissions for breaking, placing and using blocks. Operators can manage or transfer claims, exceed limits and lock individual permissions. In `config/sc_qeusts-common.toml`, the `territory` section controls claiming, team limits and the server-wide force-load limit. Under `territory.visitorAccess`, use `TEAM`, `ALLOW` or `DENY` for each permission. Lower limits apply to new allocations. Disabling force-loading suspends tickets until it is enabled again. Releasing a claim or dissolving the team removes its tickets. With a compatible JourneyMap installation, `journeyMapTerritory` controls the claim overlay on the world map and minimap.
 
 ## Publish your first chapter
