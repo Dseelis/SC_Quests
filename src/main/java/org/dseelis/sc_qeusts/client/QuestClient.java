@@ -63,7 +63,7 @@ public final class QuestClient implements ClientModInitializer {
     private static final QuestNetwork.SnapshotReader SNAPSHOTS = new QuestNetwork.SnapshotReader();
 
     static {
-        LINK_STYLE = CONFIG.enumeration("questLinkStyle", QuestLinkStyle.Style.LINE);
+        LINK_STYLE = CONFIG.enumeration("questLinkStyle", QuestLinkStyle.Style.FLOW);
         VIEWER = CONFIG.enumeration("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = CONFIG.bool("showInventoryButton", true);
         SHOW_QUEST_LABELS = CONFIG.bool("showQuestLabels", false);
@@ -190,8 +190,7 @@ public final class QuestClient implements ClientModInitializer {
 
     public static void receive(QuestNetwork.Completed packet) {
         var title = QuestScreen.questTitle(packet.quest(), packet.title(), packet.titleItem());
-        var icon = QuestScreen.iconStack(packet.icon());
-        Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, icon));
+        Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, packet.icon()));
     }
 
     private static void renderTracker(GuiGraphics graphics) {
