@@ -1,7 +1,7 @@
 package org.dseelis.sc_qeusts.client.editor;
 
 import org.dseelis.sc_qeusts.client.journal.QuestNodeFrame;
-import org.dseelis.sc_qeusts.client.journal.QuestScreen;
+import org.dseelis.sc_qeusts.client.journal.QuestMapMarkers;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.quest.QuestBook;
@@ -86,12 +86,11 @@ final class QuestFramePicker extends QuestUiScreen {
         drawDialog(graphics, previous, left - 8, top, left + panel + 8, top + 162, partialTick);
         graphics.text(font, title, left, top + 13, ACCENT.value());
         int tileWidth = panel / QuestBook.Shape.values().length;
-        var icon = QuestScreen.iconStack(node.icon);
         for (var option : QuestBook.Shape.values()) {
             int x = left + option.ordinal() * tileWidth + (tileWidth - 4) / 2;
             int radius = Math.min(19, tileWidth / 2 - 4);
             QuestNodeFrame.draw(graphics, x, top + 78, radius, option, style, MUTED.value(), NODE_BACKGROUND.value(), false);
-            graphics.item(icon, x - 8, top + 70);
+            QuestMapMarkers.drawQuestIcon(graphics, node.icon, x - 8, top + 70);
             if (option == shape) {
                 QuestNodeFrame.highlight(graphics, x, top + 78, radius, NODE_SELECTED.value());
             }

@@ -12,7 +12,7 @@ The journal gear has two map text settings. **Quest labels on the map** defaults
 
 Open **Now** in the journal toolbar to find rewards ready to claim, your pinned quest and unlocked quests in progress. Search the list and select a row to focus that quest on the chapter map. Secret objectives remain hidden until their reveal conditions are met. Click the chapter list heading to open the chapter overview with completion counts and cross-chapter prerequisites.
 
-The journal gear also lets you choose a solid line, arrows or a flowing highlight for dependency links. Arrows and highlights travel from the prerequisite to its dependent quest. This setting applies to the journal and editor.
+The journal gear also lets you choose a solid line, arrows or a flowing highlight for dependency links. Arrows and highlights travel from the prerequisite to its dependent quest. The flowing highlight is the default. This setting applies to the journal and editor.
 
 ## Play with a team
 
@@ -22,14 +22,14 @@ Crafts, kills and checkmarks advance the shared quest. Inventory tasks add up ma
 
 ### Claim territory
 
-Left-drag to select a rectangle of chunks. The claim button shows the number of free chunks. Confirm to claim the free chunks within the border in one operation. The server checks the team limit again before saving the claims.
+Claims belong to your current team. The map labels connected claimed areas with their team name. Operators can select an existing claim and use **Transfer chunk** to choose a different team. Left-drag to select a rectangle of chunks. The claim button shows the number of free chunks. Confirm to claim the free chunks within the border in one operation. The server checks the team limit again before saving the claims.
 
 
 Open **Team → Territory Map**. Left-click a chunk to select it, right-drag to pan and scroll to zoom. The map draws terrain received by the client in the current dimension. Gold marks a force-loaded chunk. The default allowance is **50 claimed chunks per team**, including up to **6 force-loaded chunks**, across all dimensions.
 
 In **Journal settings → Advanced → Territory**, the **Enable team territories** switch controls the feature. On a dedicated server, set `territory.enabled` in `config/sc_qeusts-common.toml` on the server. When disabled, the team map button is locked, protection and force-loading pause, and existing claims are kept for re-enabling.
 
-The owner can add trusted players from the team window. Trust grants access to claims while respecting server denials and operator locks. The owner sets visitor permissions for breaking and placing blocks, using blocks and opening containers. Operators can manage or transfer claims, exceed limits and lock individual permissions. In `config/sc_qeusts-common.toml`, the `territory` section controls claiming, team limits and the server-wide force-load limit. Under `territory.visitorAccess`, use `TEAM`, `ALLOW` or `DENY` for each permission. Lower limits apply to new allocations. Disabling force-loading suspends tickets until it is enabled again. Enable `territory.forceLoadOnlineOnly` to suspend a team’s tickets when its last player disconnects and restore them when a member returns. Releasing a claim or dissolving the team removes its tickets. With a compatible JourneyMap installation, `journeyMapTerritory` controls the claim overlay on the world map and minimap.
+The owner can add trusted players from the team window. Trust grants access to claims while respecting server denials and operator locks. The owner sets visitor permissions for breaking and placing blocks, using blocks and opening containers. Operators can manage or transfer claims, exceed limits and lock individual permissions. In `config/sc_qeusts-common.toml`, the `territory` section controls claiming, team limits and the server-wide force-load limit. Under `territory.visitorAccess`, use `TEAM`, `ALLOW` or `DENY` for each permission. Lower limits apply to new allocations. Disabling force-loading suspends tickets until it is enabled again. Enable `territory.forceLoadOnlineOnly` to suspend a team’s tickets when its last player disconnects and restore them when a member returns. Releasing a claim or dissolving the team removes its tickets. With a compatible JourneyMap installation, `journeyMapTerritory` controls the claim overlay on the world map and minimap. Each connected group of displayed chunks is labeled with the owning team’s name.
 
 ## Publish your first chapter
 
@@ -51,6 +51,8 @@ A quest can be visible from the start, hidden until its prerequisites are met, o
 | When unlocked | When the quest prerequisites are met |
 | After previous tasks | After earlier mandatory tasks are complete |
 | On completion | When the server detects the goal, such as obtaining a diamond |
+
+In **Quest settings → Tasks**, select a task and open **Task text** to set its player-facing label. For example, give a `#minecraft:planks` task the label **Any planks**. The editor supports Minecraft formatting and per-language labels. An empty default label uses the automatic task text where a translation is missing. The selected item or tag still controls progress and recipe lookup.
 
 Before a reveal, players see the hidden-task count. Editors can inspect all goals. Use an earlier reveal rule for manual checks or item submissions so players know what to do. Optional tasks can be skipped. Sequential tasks advance in order. A repeat cooldown starts a new task cycle while preserving previously unlocked dependencies.
 
@@ -80,7 +82,7 @@ Select a language while editing titles and descriptions. The client uses its lan
 
 For an FTB book, select **Import from FTB Quests** and point the reader to a local copy of `config/ftbquests/quests`. Read the folder, review the report, import into the draft and save. The root group file supplies chapter grouping. A duplicate inside the chapters directory is skipped. You can copy the report or undo the draft before publishing.
 
-The importer reads chapters, positions, dependencies, quest links, icons, translations from `lang`, supported tasks and simple reward tables. Look under **Reward Groups** for imported `reward_tables`. Reimporting skips existing IDs. Enable the appearance and tag update option to refresh matching titles, descriptions, icons, line visibility, inherited frames and tag tasks while retaining positions, IDs and progress. An unspecified quest icon falls back to its first task icon. Modded item IDs resolve when the corresponding mod is installed.
+The importer reads chapters, positions, dependencies, quest links, icons, translations from `lang`, supported tasks and simple reward tables. Look under **Reward Groups** for imported `reward_tables`. Reimporting skips existing IDs. Enable the appearance and tag update option to refresh matching titles, descriptions, icons, line visibility, inherited frames and tag tasks while retaining positions, IDs and progress. An unspecified quest icon falls back to its first task icon. Manual checkmark tasks use a checkmark when the author has not chosen an icon. Ordinary FTB item tasks match the item ID unless component matching is enabled in the source. Refresh previously imported quests to repair filters created from incidental item components. Modded item IDs resolve when the corresponding mod is installed.
 
 Simple FTB item-tag filters become Minecraft tags. Unsupported tasks become manual checks. The report identifies missing tags, complex reward tables, command rewards and unsupported settings for review. Import transfers book definitions. FTB player history is stored separately.
 

@@ -21,6 +21,7 @@ import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
 import net.minecraft.util.Mth;
 
 import org.lwjgl.glfw.GLFW;
@@ -86,7 +87,8 @@ public final class TeamScreen extends QuestUiScreen {
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
         var territory = addRenderableWidget(Button.builder(TeamTerritoryScreen.tr("title"), button ->
                         minecraft.setScreen(new TeamTerritoryScreen(this)))
-                .bounds(right - 122, panelTop + 5, 100, 18).build(QuestButton::new));
+                .bounds(right - 122, panelTop + 5, 100, 18)
+                .build(builder -> new QuestButton(builder, Items.MAP.getDefaultInstance())));
         territory.active = team != null && team.territoryAvailable();
         if (team != null && !territory.active) {
             territory.setTooltip(Tooltip.create(TeamTerritoryScreen.tr("result.claims_disabled")));

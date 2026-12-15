@@ -67,8 +67,22 @@ public final class QuestMapMarkers {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(size / 16f, size / 16f);
-        graphics.item(QuestScreen.iconStack(icon), -8, -8);
+        drawQuestIcon(graphics, icon, -8, -8);
         graphics.pose().popMatrix();
+    }
+
+    public static void drawQuestIcon(GuiGraphicsExtractor graphics, String icon, int x, int y) {
+        if (!QuestBook.CHECKMARK_ICON.equals(icon)) {
+            graphics.item(QuestScreen.iconStack(icon), x, y);
+            return;
+        }
+        int color = QuestTheme.Color.BUTTON_TEXT.value();
+        for (int step = 0; step < 4; step++) {
+            graphics.fill(x + 2 + step, y + 7 + step, x + 4 + step, y + 9 + step, color);
+        }
+        for (int step = 0; step < 8; step++) {
+            graphics.fill(x + 5 + step, y + 10 - step, x + 7 + step, y + 12 - step, color);
+        }
     }
 
     public static final class NodeLabels {

@@ -286,17 +286,16 @@ public final class QuestTerritory extends SavedData {
         if (!level.dimension().identifier().equals(request.dimension()) || !QuestServer.allowRequest(player, false)) return;
         var territory = get(level.getServer());
         var teams = QuestProgress.get(level.getServer()).teams;
-        var result = territory.claimArea(level, request, teams, teams.team(player.getUUID()),
+        var result = territory.claimArea(level, request, teams.team(player.getUUID()),
                 QuestServer.canEdit(player), player.getUUID());
         PacketDistributor.sendToPlayer(player, new Notice(result.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
-    private Result claimArea(ServerLevel level, BatchClaim request, QuestTeams teams, QuestTeams.Team own,
+    private Result claimArea(ServerLevel level, BatchClaim request, QuestTeams.Team own,
                              boolean operator, java.util.UUID player) {
         if (!QuestSettings.TERRITORY_ENABLED.get()) return Result.CLAIMS_DISABLED;
         if (!request.area().valid() || !operator && (own == null || !own.owner().equals(player))) return Result.DENIED;
-        var team = operator && !request.team().isBlank() ? teams.named(request.team().strip()) : own;
-        if (team == null) return Result.NO_TEAM;
+        if (own == null) return Result.NO_TEAM;
         var area = request.area();
         var eligible = new ArrayList<Position>();
         boolean insideBorder = false;
@@ -310,10 +309,10 @@ public final class QuestTerritory extends SavedData {
             }
         }
         if (eligible.isEmpty()) return insideBorder ? Result.OCCUPIED : Result.OUTSIDE_BORDER;
-        if (!operator && eligible.size() > QuestSettings.CLAIM_LIMIT.get() - count(team.name)) {
+        if (!operator && eligible.size() > QuestSettings.CLAIM_LIMIT.get() - count(own.name)) {
             return Result.CLAIM_LIMIT_REACHED;
         }
-        var claim = new Claim(team.name, false);
+        var claim = new Claim(own.name, false);
         eligible.forEach(key -> put(key, claim));
         return Result.OK;
     }
@@ -385,10 +384,9 @@ public final class QuestTerritory extends SavedData {
         if (action == Action.CLAIM) {
             if (old != null) return Result.OCCUPIED;
             if (!level.getWorldBorder().isWithinBounds(pos)) return Result.OUTSIDE_BORDER;
-            var team = operator && !request.team().isBlank() ? teams.named(request.team().strip()) : own;
-            if (team == null) return Result.NO_TEAM;
-            if (!operator && count(team.name) >= QuestSettings.CLAIM_LIMIT.get()) return Result.CLAIM_LIMIT_REACHED;
-            put(key, new Claim(team.name, false));
+            if (own == null) return Result.NO_TEAM;
+            if (!operator && count(own.name) >= QuestSettings.CLAIM_LIMIT.get()) return Result.CLAIM_LIMIT_REACHED;
+            put(key, new Claim(own.name, false));
             return Result.OK;
         }
         if (old == null) return Result.UNCLAIMED;

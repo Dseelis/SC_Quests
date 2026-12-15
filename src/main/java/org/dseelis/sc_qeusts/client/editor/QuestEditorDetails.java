@@ -1,6 +1,7 @@
 package org.dseelis.sc_qeusts.client.editor;
 
 import org.dseelis.sc_qeusts.client.journal.QuestScreen;
+import org.dseelis.sc_qeusts.client.journal.QuestMapMarkers;
 import org.dseelis.sc_qeusts.client.picker.QuestLinkPicker;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
@@ -14,6 +15,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +29,15 @@ import static org.dseelis.sc_qeusts.client.journal.QuestScreen.displayPair;
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 
 final class QuestEditorDetails extends QuestUiScreen {
-    private enum Section { GENERAL, TASKS, REWARDS, LINKS, RULES }
+    private enum Section {
+        GENERAL(Items.WRITABLE_BOOK), TASKS(Items.PAPER), REWARDS(Items.CHEST), LINKS(Items.LEAD), RULES(Items.REDSTONE);
+
+        private final Item icon;
+
+        Section(Item icon) {
+            this.icon = icon;
+        }
+    }
 
     private final QuestEditorScreen editor;
     private final QuestDraft draft;
@@ -54,7 +66,7 @@ final class QuestEditorDetails extends QuestUiScreen {
         int tabWidth = panel / Section.values().length;
         for (Section tab : Section.values()) {
             Button button = button(tr(tab.name().toLowerCase(Locale.ROOT)), left + tab.ordinal() * tabWidth, 29,
-                    tabWidth - 3, () -> {
+                    tabWidth - 3, tab.icon.getDefaultInstance(), () -> {
                         section = tab;
                         index = 0;
                         message = null;
@@ -132,10 +144,12 @@ final class QuestEditorDetails extends QuestUiScreen {
 
     private void tasks() {
         chooser(node.tasks.size(), 55);
-        int part = (panel - 8) / 3;
+        int part = (panel - 12) / 4;
         button(tr("add_task"), left, 82, part, () -> taskTypes(-1));
         button(tr("edit"), left + part + 4, 82, part, () -> taskTypes(index)).active = !node.tasks.isEmpty();
-        button(tr("delete"), left + 2 * (part + 4), 82, part, () -> {
+        button(tr("task_label"), left + 2 * (part + 4), 82, part, Items.WRITABLE_BOOK.getDefaultInstance(),
+                this::openTaskLabel).active = !node.tasks.isEmpty();
+        button(tr("delete"), left + 3 * (part + 4), 82, part, () -> {
             node.tasks.remove(index);
             rebuildWidgets();
         }).active = node.tasks.size() > 1 && (node.tasks.get(index).optional()
@@ -338,12 +352,20 @@ final class QuestEditorDetails extends QuestUiScreen {
         }, null));
     }
 
+    private void openTaskLabel() {
+        int at = index;
+        QuestBook.Task task = node.tasks.get(at);
+        minecraft.setScreen(new QuestTextEditor(this, tr("task_label"), task.label(), task.labels(), true, true,
+                (label, variants) -> node.tasks.set(at, task.withLabel(label, variants))));
+    }
+
     private void setTask(int at, QuestBook.Task task) {
         if (at < 0) {
             node.tasks.add(task);
             index = node.tasks.size() - 1;
         } else {
-            node.tasks.set(at, task);
+            QuestBook.Task previous = node.tasks.get(at);
+            node.tasks.set(at, task.withLabel(previous.label(), previous.labels()));
         }
     }
 
@@ -481,7 +503,7 @@ final class QuestEditorDetails extends QuestUiScreen {
             case RULES -> { }
             case GENERAL -> {
                 int y = dialogTop + 124;
-                graphics.item(QuestScreen.iconStack(node.icon), left, y);
+                QuestMapMarkers.drawQuestIcon(graphics, node.icon, left, y);
                 graphics.text(font, tr("quest_position_summary", node.icon, node.x, node.y), left + 23, y + 4, MUTED.value());
             }
             case TASKS -> {
@@ -489,7 +511,10 @@ final class QuestEditorDetails extends QuestUiScreen {
                     QuestBook.Task task = node.tasks.get(index);
                     Component label = task.target() == null ? typeName(task.type())
                             : tr("task_summary", typeName(task.type()), task.target(), task.count());
-                    centered(graphics, label, 60, panel - 57, TEXT.value());
+                    centered(graphics, label, 56, panel - 57, TEXT.value());
+                    if (!task.displayLabel(QuestScreen.language()).isBlank()) {
+                        centered(graphics, QuestScreen.taskLabel(task), 68, panel - 57, MUTED.value());
+                    }
                 }
             }
             case REWARDS -> {
@@ -527,8 +552,12 @@ final class QuestEditorDetails extends QuestUiScreen {
     }
 
     private Button button(Component label, int x, int y, int width, Runnable action) {
+        return button(label, x, y, width, ItemStack.EMPTY, action);
+    }
+
+    private Button button(Component label, int x, int y, int width, ItemStack icon, Runnable action) {
         return addRenderableWidget(Button.builder(label, button -> action.run()).bounds(x, dialogTop + y, width, 18)
-                .tooltip(Tooltip.create(label)).build(QuestButton::new));
+                .tooltip(Tooltip.create(label)).build(builder -> new QuestButton(builder, icon)));
     }
 
     private static Component typeName(QuestBook.TaskType type) {

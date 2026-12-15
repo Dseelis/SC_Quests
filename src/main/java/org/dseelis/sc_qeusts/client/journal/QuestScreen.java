@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -144,10 +145,10 @@ public final class QuestScreen extends QuestUiScreen {
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.SEARCH, true)));
         nowButton = addRenderableWidget(Button.builder(tr("now"), widget -> openNow())
                 .bounds(width - 251, 9, 54, 18).tooltip(Tooltip.create(tr("now_hint")))
-                .build(QuestButton::new));
+                .build(builder -> new QuestButton(builder, Items.COMPASS.getDefaultInstance())));
         guideButton = addRenderableWidget(Button.builder(tr("guides"), widget -> openGuides())
                 .bounds(width - 309, 9, 54, 18).tooltip(Tooltip.create(tr("guides_hint")))
-                .build(QuestButton::new));
+                .build(builder -> new QuestButton(builder, Items.BOOK.getDefaultInstance())));
         editorButton = addRenderableWidget(Button.builder(tr("editor_button"), widget -> {
             if (canOpenEditor()) {
                 minecraft.setScreen(new QuestEditorScreen(this, editorView));
@@ -458,7 +459,7 @@ public final class QuestScreen extends QuestUiScreen {
                 tooltip = tr("node", questTitle(quest), tooltip);
             }
             String iconItem = QuestBook.iconItem(quest.icon());
-            if (!QuestBook.validItem(iconItem)) {
+            if (!QuestBook.CHECKMARK_ICON.equals(iconItem) && !QuestBook.validItem(iconItem)) {
                 tooltip = tooltip.copy().append("\n").append(tr("missing_icon", iconItem));
             }
             hits.add(new Hit(node.clip(area), () -> selectQuest(quest), tooltip, () -> questMenu(quest)));
@@ -728,7 +729,8 @@ public final class QuestScreen extends QuestUiScreen {
 
     public static Component taskLabel(QuestBook.Task task) {
         boolean tag = QuestBook.isTag(task.target()) && (task.type() == QuestBook.TaskType.ITEM || task.type() == QuestBook.TaskType.CRAFT);
-        Component label = switch (task.type()) {
+        String custom = task.displayLabel(language());
+        Component label = custom.isBlank() ? switch (task.type()) {
             case ITEM -> tr("task.item", tag ? Component.literal(task.target()) : QuestBook.stack(task.target()).getHoverName());
             case CRAFT -> tr("task.craft", tag ? Component.literal(task.target()) : QuestBook.stack(task.target()).getHoverName());
             case KILL -> tr("task.kill", QuestBook.isTag(task.target()) ? Component.literal(task.target())
@@ -742,7 +744,7 @@ public final class QuestScreen extends QuestUiScreen {
             case XP -> tr("task.xp");
             case LEVEL -> tr("task.level");
             case STAT -> tr("task.stat", Component.translatableWithFallback("stat." + task.target().replace(':', '.'), task.target()));
-        };
+        } : QuestText.parse(custom);
         if (!task.components().isEmpty()) label = tr(task.ftbFilter() ? "task.ftb_filter" : "task.filtered", label);
         if (task.optional()) label = tr("task.optional", label);
         return label;
