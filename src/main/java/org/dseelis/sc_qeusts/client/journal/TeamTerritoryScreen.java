@@ -2,10 +2,11 @@ package org.dseelis.sc_qeusts.client.journal;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor.ABGR32;
 import net.minecraft.world.level.ChunkPos;
@@ -13,16 +14,18 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.dseelis.sc_qeusts.client.editor.QuestEditorFields;
 import org.dseelis.sc_qeusts.client.ui.QuestButton;
 import org.dseelis.sc_qeusts.client.ui.QuestConfirmScreen;
-import org.dseelis.sc_qeusts.client.ui.QuestEditBox;
 import org.dseelis.sc_qeusts.client.ui.QuestTheme;
 import org.dseelis.sc_qeusts.client.ui.QuestUiScreen;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 import static org.dseelis.sc_qeusts.network.TerritoryNetwork.*;
@@ -56,8 +59,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private Button force;
     private Button transfer;
     private Button access;
-    private EditBox targetTeam;
-    private String target = "";
+    private List<TerritoryLabels.Label> labels;
 
     public TeamTerritoryScreen(TeamScreen parent) {
         super(tr("title"));
@@ -72,9 +74,11 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                 .bounds(width - 29, 9, 21, 18).tooltip(Tooltip.create(tr("close")))
                 .build(builder -> new QuestButton(builder, QuestTheme.Icon.CLOSE, true)));
         addRenderableWidget(Button.builder(tr("center"), button -> centerOnPlayer())
-                .bounds(width - 134, 9, 101, 18).build(QuestButton::new));
+                .bounds(width - 134, 9, 101, 18)
+                .build(builder -> new QuestButton(builder, Items.COMPASS.getDefaultInstance())));
         access = addRenderableWidget(Button.builder(tr("access"), button -> openAccess())
-                .bounds(width - 231, 9, 93, 18).build(QuestButton::new));
+                .bounds(width - 231, 9, 93, 18)
+                .build(builder -> new QuestButton(builder, Items.SHIELD.getDefaultInstance())));
         int footer = height - 25;
         int buttonWidth = (width - 28) / 3;
         claim = addRenderableWidget(Button.builder(tr("claim"), button -> {
@@ -85,24 +89,18 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             Tile tile = selectedTile();
             if (tile != null) change(tile.forced() ? Action.UNFORCE : Action.FORCE);
         }).bounds(12 + buttonWidth, footer, buttonWidth, 18).build(QuestButton::new));
-        transfer = addRenderableWidget(Button.builder(tr("transfer"), button -> change(Action.TRANSFER))
-                .bounds(16 + 2 * buttonWidth, footer, buttonWidth, 18).build(QuestButton::new));
-        targetTeam = addRenderableWidget(new QuestEditBox(font, 8, height - 48, width - 16, 17, tr("target_team")));
-        targetTeam.setMaxLength(24);
-        targetTeam.setHint(tr("target_team"));
-        targetTeam.setValue(target);
-        targetTeam.setResponder(text -> {
-            target = text;
-            updateButtons();
-        });
+        transfer = addRenderableWidget(Button.builder(tr("transfer"), button -> openTransfer())
+                .bounds(16 + 2 * buttonWidth, footer, buttonWidth, 18)
+                .build(builder -> new QuestButton(builder, Items.LEAD.getDefaultInstance())));
         updateButtons();
     }
 
     private void layout() {
-        int available = Math.max(12, Math.min(width - 16, height - MAP_TOP - 68));
+        int available = Math.max(12, Math.min(width - 16, height - MAP_TOP - 47));
         cellSize = Math.max(5, available / (2 * MAP_RADIUS + 1)) + zoom * 3;
         cells = Math.max(1, Math.min(MAP_RADIUS * 2 + 1, available / cellSize));
         if (cells % 2 == 0) cells--;
+        labels = null;
         mapLeft = (width - cells * cellSize) / 2;
         mapTop = MAP_TOP + Math.max(0, (available - cells * cellSize) / 2);
     }
@@ -124,6 +122,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     private void setCenter(int x, int z) {
+        labels = null;
         centerX = Math.clamp(x, -MAX_CHUNK_COORDINATE, MAX_CHUNK_COORDINATE);
         centerZ = Math.clamp(z, -MAX_CHUNK_COORDINATE, MAX_CHUNK_COORDINATE);
         needsView = true;
@@ -137,7 +136,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void change(Action action) {
         if (selected == null) return;
-        send(action, selected.x, selected.z, target);
+        send(action, selected.x, selected.z, "");
         needsView = true;
     }
 
@@ -155,6 +154,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     public void receive(View updated) {
         if (!updated.dimension().equals(dimension)) return;
+        if (view == null || !view.tiles().equals(updated.tiles())) labels = null;
         view = updated;
         claims.clear();
         updated.tiles().forEach(tile -> claims.put(ChunkPos.asLong(tile.x(), tile.z()), tile));
@@ -176,9 +176,17 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
 
     private void openAccess() {
         Tile tile = selectedTile();
-        String team = view.operator() && !target.isBlank() ? target.strip()
-                : view.operator() && tile != null ? tile.team() : view.team();
+        String team = view.operator() && tile != null ? tile.team() : view.team();
         minecraft.setScreen(new TeamTerritoryAccessScreen(this, team));
+    }
+
+    private void openTransfer() {
+        if (view == null || !view.operator() || selected == null || selectedTile() == null) return;
+        var position = selected;
+        minecraft.setScreen(QuestEditorFields.singleText(this, tr("target_team"), "name", 24, name -> {
+            send(Action.TRANSFER, position.x, position.z, name);
+            needsView = true;
+        }));
     }
 
     private ClaimArea selectionArea() {
@@ -205,7 +213,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     private void claimSelection() {
         var area = selectionArea();
         if (area == null || !area.valid() || dimension == null || view == null) return;
-        var request = new BatchClaim(dimension, area, target);
+        var request = new BatchClaim(dimension, area, "");
         int available = availableIn(area);
         int total = (area.maxX() - area.minX() + 1) * (area.maxZ() - area.minZ() + 1);
         Component message = view.operator() ? tr("claim_selection_confirm_operator", available, total)
@@ -220,20 +228,17 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
     }
 
     private void updateButtons() {
-        if (claim == null || targetTeam == null) return;
+        if (claim == null) return;
         boolean enabled = view != null && view.limits().enabled();
         boolean operator = enabled && view.operator();
         boolean owner = enabled && view.owner();
         var tile = selectedTile();
         boolean hasTarget = selected != null && inView(selected);
         boolean canChange = hasTarget && (operator || owner && (tile == null || tile.team().equals(view.team())));
-        targetTeam.visible = operator;
-        targetTeam.active = operator;
-        if (!operator && getFocused() == targetTeam) setFocused(null);
         transfer.visible = operator;
-        transfer.active = operator && hasTarget && tile != null && !target.isBlank();
-        access.active = enabled && (!view.team().isEmpty() || operator && (!target.isBlank() || tile != null));
-        claim.active = canChange && (tile != null || !view.team().isEmpty() || operator && !target.isBlank());
+        transfer.active = operator && hasTarget && tile != null;
+        access.active = enabled && (!view.team().isEmpty() || operator && tile != null);
+        claim.active = canChange && (tile != null || !view.team().isEmpty());
         force.active = canChange && tile != null && (tile.forced() || view.limits().forceEnabled());
         claim.setMessage(tr(tile == null ? "claim" : "release"));
         var area = selectionArea();
@@ -241,7 +246,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
             boolean ready = enabled && area.valid() && inView(selectionStart) && inView(selected);
             int available = ready ? availableIn(area) : 0;
             boolean ownerHasRoom = owner && available <= view.limits().claims() - view.claimed();
-            claim.active = available > 0 && (operator && (!view.team().isEmpty() || !target.isBlank()) || ownerHasRoom);
+            claim.active = available > 0 && (operator && !view.team().isEmpty() || ownerHasRoom);
             claim.setMessage(tr("claim_selection", available));
             force.active = false;
             transfer.active = false;
@@ -258,6 +263,9 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                 : view.limits().forceEnabled()
                         ? tr("summary", view.claimed(), view.limits().claims(), view.forced(), view.limits().force())
                         : tr("summary_force_off", view.claimed(), view.limits().claims());
+        if (view != null && view.limits().enabled() && !view.team().isEmpty()) {
+            summary = tr("team_summary", view.team(), summary);
+        }
         graphics.drawString(font, QuestScreen.fitText(font, summary, width - 16), 8, 34, TEXT.value());
         ChunkPos hovered = chunkAt(mouseX, mouseY);
         drawMap(graphics, hovered);
@@ -269,7 +277,7 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                     : tr(tile.forced() && view.limits().forceEnabled() ? "forced_tile" : "claimed_tile", inspected.x, inspected.z, tile.team());
         }
         graphics.drawString(font, QuestScreen.fitText(font, feedback == null ? hint : feedback, width - 16),
-                8, height - 61, feedback == null ? MUTED.value() : ACCENT.value());
+                8, height - 39, feedback == null ? MUTED.value() : ACCENT.value());
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
@@ -306,6 +314,29 @@ public final class TeamTerritoryScreen extends QuestUiScreen {
                 }
             }
         });
+        drawTerritoryLabels(graphics);
+    }
+
+    private void drawTerritoryLabels(GuiGraphics graphics) {
+        int edge = cells * cellSize;
+        int maxWidth = Math.min(116, edge - 6);
+        int labelHeight = font.lineHeight + 4;
+        if (claims.isEmpty() || maxWidth < 12 || edge < labelHeight) return;
+        if (labels == null) labels = TerritoryLabels.collect(claims.values(), centerX - cells / 2, centerZ - cells / 2, cells);
+        var occupied = new ArrayList<ScreenRectangle>();
+        for (var label : labels) {
+            var name = QuestScreen.fitText(font, Component.literal(label.team()), maxWidth);
+            int labelWidth = font.width(name) + 6;
+            int x = Math.clamp(mapLeft + label.column() * cellSize + (cellSize - labelWidth) / 2,
+                    mapLeft, mapLeft + edge - labelWidth);
+            int y = Math.clamp(mapTop + label.row() * cellSize + (cellSize - labelHeight) / 2,
+                    mapTop, mapTop + edge - labelHeight);
+            var bounds = new ScreenRectangle(x, y, labelWidth, labelHeight);
+            if (occupied.stream().anyMatch(bounds::overlaps)) continue;
+            occupied.add(bounds);
+            graphics.fill(bounds.left(), bounds.top(), bounds.right(), bounds.bottom(), NODE_LABEL_BACKGROUND.value());
+            graphics.drawString(font, name, x + 3, y + 2, TEXT.value());
+        }
     }
 
     private void paintTerrain(GuiGraphics graphics, ChunkPos pos, int x, int y) {

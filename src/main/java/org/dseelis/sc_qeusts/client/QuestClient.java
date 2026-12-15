@@ -69,7 +69,7 @@ public final class QuestClient {
 
     static {
         var builder = new ModConfigSpec.Builder();
-        LINK_STYLE = builder.defineEnum("questLinkStyle", QuestLinkStyle.Style.LINE);
+        LINK_STYLE = builder.defineEnum("questLinkStyle", QuestLinkStyle.Style.FLOW);
         VIEWER = builder.comment("Recipe viewer used by the quest journal.")
                 .defineEnum("recipeViewer", RecipeViewer.Viewer.AUTO);
         SHOW_INVENTORY = builder.define("showInventoryButton", true);
@@ -214,8 +214,7 @@ public final class QuestClient {
 
     public static void receive(QuestNetwork.Completed packet) {
         var title = QuestScreen.questTitle(packet.quest(), packet.title(), packet.titleItem());
-        var icon = QuestScreen.iconStack(packet.icon());
-        Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, icon));
+        Minecraft.getInstance().getToasts().addToast(new QuestCompletionToast(title, packet.icon()));
     }
 
     private static void renderTracker(RenderGuiEvent.Post event) {

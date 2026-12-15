@@ -26,7 +26,15 @@ import static org.dseelis.sc_qeusts.client.editor.QuestEditorScreen.tr;
 
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 
-final class QuestEditorFields extends QuestUiScreen {
+public final class QuestEditorFields extends QuestUiScreen {
+    public static Screen singleText(Screen previous, Component title, String key, int maxLength, Consumer<String> apply) {
+        return new QuestEditorFields(previous, title, List.of(new Field(key, "", maxLength)), values -> {
+            String text = values.getFirst().strip();
+            if (text.isEmpty()) throw new IllegalArgumentException(key);
+            apply.accept(text);
+        }, null);
+    }
+
     enum Picker { NONE, ITEM, ITEM_OR_TAG, TEXTURE, TOGGLE, COLOR, LAYER, REWARD_MODE }
 
     record Field(String key, String value, int length, Picker picker) {

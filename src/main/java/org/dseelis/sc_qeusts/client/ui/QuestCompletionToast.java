@@ -4,8 +4,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import org.dseelis.sc_qeusts.client.journal.QuestScreen;
+import org.dseelis.sc_qeusts.client.journal.QuestMapMarkers;
 
 import static org.dseelis.sc_qeusts.client.ui.QuestTheme.Color.*;
 
@@ -15,9 +15,9 @@ public final class QuestCompletionToast implements Toast {
     private static final int DURATION_MS = 5000;
 
     private final Component title;
-    private final ItemStack icon;
+    private final String icon;
 
-    public QuestCompletionToast(Component title, ItemStack icon) {
+    public QuestCompletionToast(Component title, String icon) {
         this.title = title;
         this.icon = icon;
     }
@@ -46,7 +46,7 @@ public final class QuestCompletionToast implements Toast {
         graphics.fill(1, 1, 3, bottom - 1, completion);
         graphics.fill(7, 4, 29, 26, NODE_BACKGROUND.value());
         graphics.renderOutline(7, 4, 22, 22, MENU_BORDER.value());
-        graphics.renderItem(icon, 10, 7);
+        QuestMapMarkers.drawQuestIcon(graphics, icon, 10, 7);
         graphics.drawString(font, QuestScreen.fitText(font, QuestScreen.tr("completed_toast"), right - 42), 35, 5, completion, false);
         graphics.drawString(font, QuestScreen.fitText(font, title, right - 42), 35, 16, TEXT.value(), false);
 

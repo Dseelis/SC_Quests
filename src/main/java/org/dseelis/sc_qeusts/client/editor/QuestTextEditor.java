@@ -35,6 +35,7 @@ final class QuestTextEditor extends QuestUiScreen {
     private String base;
     private String language = "";
     private final boolean singleLine;
+    private final boolean allowEmpty;
     private String draft;
     private MultiLineEditBox input;
     private Component error;
@@ -44,12 +45,18 @@ final class QuestTextEditor extends QuestUiScreen {
 
     QuestTextEditor(Screen previous, Component title, String text, Map<String, String> translations,
                     boolean singleLine, BiConsumer<String, Map<String, String>> apply) {
+        this(previous, title, text, translations, singleLine, false, apply);
+    }
+
+    QuestTextEditor(Screen previous, Component title, String text, Map<String, String> translations,
+                    boolean singleLine, boolean allowEmpty, BiConsumer<String, Map<String, String>> apply) {
         super(title);
         this.previous = previous;
         this.draft = text;
         this.base = text;
         this.variants = new LinkedHashMap<>(translations);
         this.singleLine = singleLine;
+        this.allowEmpty = allowEmpty;
         this.apply = apply;
     }
 
@@ -140,7 +147,7 @@ final class QuestTextEditor extends QuestUiScreen {
 
     private void accept() {
         if (!stash()) return;
-        if (singleLine && !QuestEditorFields.hasTitle(base)) {
+        if (singleLine && !allowEmpty && !QuestEditorFields.hasTitle(base)) {
             error = tr("text_need_default");
             return;
         }

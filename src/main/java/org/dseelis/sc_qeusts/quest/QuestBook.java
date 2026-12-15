@@ -35,6 +35,8 @@ import java.util.Optional;
 import java.util.Set;
 
 public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quests) {
+    public static final String CHECKMARK_ICON = "sc_qeusts:checkmark";
+
     public static final Gson JSON = new GsonBuilder().registerTypeAdapter(boolean.class, new TypeAdapter<Boolean>() {
         @Override
         public void write(JsonWriter writer, Boolean value) throws IOException {
@@ -337,10 +339,12 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
     public enum Reveal { VISIBLE, WHEN_UNLOCKED, AFTER_PREVIOUS, ON_COMPLETION }
 
     public record Task(String id, TaskType type, String target, int count, Reveal reveal, boolean optional, boolean consume,
-                String components) {
+                String components, String label, Map<String, String> labels) {
         public Task {
             if (reveal == null) reveal = Reveal.VISIBLE;
             if (components == null) components = "";
+            if (label == null) label = "";
+            labels = labels == null ? Map.of() : Map.copyOf(labels);
         }
 
         public Task(String id, TaskType type, String target, int count) {
@@ -351,8 +355,21 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
             this(id, type, target, count, reveal, optional, consume, "");
         }
 
+        public Task(String id, TaskType type, String target, int count, Reveal reveal, boolean optional, boolean consume,
+                    String components) {
+            this(id, type, target, count, reveal, optional, consume, components, "", Map.of());
+        }
+
         public Task options(Reveal mode, boolean optional, boolean consume) {
-            return new Task(id, type, target, count, mode, optional, consume, components);
+            return new Task(id, type, target, count, mode, optional, consume, components, label, labels);
+        }
+
+        public Task withLabel(String label, Map<String, String> labels) {
+            return new Task(id, type, target, count, reveal, optional, consume, components, label, labels);
+        }
+
+        public String displayLabel(String locale) {
+            return labels.getOrDefault(locale, label);
         }
 
         public boolean ftbFilter() {
@@ -593,6 +610,9 @@ public record QuestBook(PackInfo pack, List<Chapter> chapters, List<Quest> quest
     public static boolean validTask(Task task) {
         if (task.type == null || task.count <= 0 || task.consume && task.type != TaskType.ITEM && task.type != TaskType.XP && task.type != TaskType.LEVEL
                 || task.reveal == Reveal.ON_COMPLETION && (task.type == TaskType.CHECK || task.consume)) {
+            return false;
+        }
+        if (task.label.length() > 512 || !validTranslations(task.labels, 512)) {
             return false;
         }
         if (!task.components.isEmpty() && (task.components.length() > 1024

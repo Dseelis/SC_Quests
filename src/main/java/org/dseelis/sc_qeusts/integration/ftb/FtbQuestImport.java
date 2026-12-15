@@ -129,7 +129,7 @@ public final class FtbQuestImport {
                     if (sourceShape != null && rules.frameStyle() == QuestBook.FrameStyle.THEME) {
                         rules = rules.frame(sourceShape, rules.frameStyle());
                     }
-                    var repaired = repairTags(id, sourceQuest, existingQuest.tasks());
+                    var repaired = repairTasks(id, sourceQuest, existingQuest.tasks());
                     boolean tagged = repaired.stream().anyMatch(FtbQuestImport::isItemTag);
                     if (tagged) rules = rules.manualRewards();
                     resultQuests.put(existingQuest.id(), new QuestBook.Quest(existingQuest.id(), existingQuest.chapter(),
@@ -322,8 +322,9 @@ public final class FtbQuestImport {
                     consume = false;
                     yield crafted ? QuestBook.TaskType.CRAFT : QuestBook.TaskType.ITEM;
                 }
-                if (!source.getString("match_components").equals("none")) components = components(source.get("item"));
-                if (source.getString("match_components").equals("strict") && !components.isEmpty()) warn(quest, "strict_components");
+                String match = source.getString("match_components");
+                if (matchesComponents(source)) components = components(source.get("item"));
+                if (match.equalsIgnoreCase("strict") && !components.isEmpty()) warn(quest, "strict_components");
                 if (source.getBoolean("task_screen_only")) warn(quest, "task_screen");
                 yield crafted ? QuestBook.TaskType.CRAFT : QuestBook.TaskType.ITEM;
             }
@@ -376,19 +377,36 @@ public final class FtbQuestImport {
                 ? new QuestBook.Reward(reward.item(), reward.count(), reward.weight(), reward.id(), false, reward.components()) : reward).toList();
     }
 
-    private List<QuestBook.Task> repairTags(String quest, CompoundTag source, List<QuestBook.Task> current) {
-        var tagged = new LinkedHashMap<String, CompoundTag>();
+    private static boolean matchesComponents(CompoundTag source) {
+        String mode = source.getString("match_components").toLowerCase(Locale.ROOT);
+        return mode.equals("fuzzy") || mode.equals("strict");
+    }
+
+    private List<QuestBook.Task> repairTasks(String quest, CompoundTag source, List<QuestBook.Task> current) {
+        var items = new LinkedHashMap<String, CompoundTag>();
         for (var entry : compounds(source, "tasks")) {
             String id = canonical(entry.get("id"));
-            if (kind(entry).equals("item") && !recoverTag(entry, id).isEmpty()) tagged.put(id, entry);
+            if (kind(entry).equals("item")) items.put(id, entry);
         }
         return current.stream().map(task -> {
-            var entry = tagged.get(task.id());
-            if (entry == null || task.type() != QuestBook.TaskType.CHECK && !"ftbfiltersystem:smart_filter".equals(task.target())
-                    && !"ftbquests:missing_item".equals(task.target())
-                    && (task.target() == null || !task.target().startsWith("#sc_qeusts:missing_filter/"))) return task;
-            var repaired = task(quest, entry, task.reveal(), 0);
-            return repaired.options(task.reveal(), task.optional(), false);
+            var entry = items.get(task.id());
+            if (entry == null) return task;
+            boolean recoverableTag = task.type() == QuestBook.TaskType.CHECK
+                    || "ftbfiltersystem:smart_filter".equals(task.target())
+                    || "ftbquests:missing_item".equals(task.target())
+                    || task.target() != null && task.target().startsWith("#sc_qeusts:missing_filter/");
+            if (recoverableTag && !recoverTag(entry, task.id()).isEmpty()) {
+                var repaired = task(quest, entry, task.reveal(), 0);
+                return repaired.options(task.reveal(), task.optional(), false).withLabel(task.label(), task.labels());
+            }
+            if ((task.type() == QuestBook.TaskType.ITEM || task.type() == QuestBook.TaskType.CRAFT)
+                    && !task.components().isEmpty() && !matchesComponents(entry)
+                    && java.util.Objects.equals(task.target(), item(entry.get("item")))
+                    && task.components().equals(components(entry.get("item")))) {
+                return new QuestBook.Task(task.id(), task.type(), task.target(), task.count(),
+                        task.reveal(), task.optional(), task.consume()).withLabel(task.label(), task.labels());
+            }
+            return task;
         }).toList();
     }
 
@@ -583,10 +601,12 @@ public final class FtbQuestImport {
     }
 
     private static String taskIcon(CompoundTag task) {
+        String explicitIcon = icon(task.get("icon"), "");
+        if (!explicitIcon.isEmpty()) return explicitIcon;
         return switch (kind(task)) {
             case "item" -> icon(task.get("item"), "minecraft:chest");
             case "kill" -> "minecraft:iron_sword";
-            case "checkmark" -> "minecraft:lime_dye";
+            case "checkmark" -> QuestBook.CHECKMARK_ICON;
             case "advancement" -> "minecraft:knowledge_book";
             case "biome", "structure", "dimension", "location" -> "minecraft:compass";
             case "xp" -> "minecraft:experience_bottle";

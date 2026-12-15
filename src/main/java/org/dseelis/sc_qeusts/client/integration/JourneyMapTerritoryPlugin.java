@@ -15,16 +15,19 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import org.dseelis.sc_qeusts.Sc_qeusts;
+import org.dseelis.sc_qeusts.client.journal.TerritoryLabels;
 import org.dseelis.sc_qeusts.network.TerritoryNetwork;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.dseelis.sc_qeusts.network.TerritoryNetwork.MAP_RADIUS;
+
 @JourneyMapPlugin(apiVersion = "2.0.0")
 public final class JourneyMapTerritoryPlugin implements IClientPlugin, TerritoryOverlay.Display {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private record Style(String team, boolean own, boolean forced) {}
+    private record Style(String team, boolean own, boolean forced, String label) {}
     private record Entry(Style style, PolygonOverlay polygon) {}
 
     private final Map<Long, Entry> drawn = new HashMap<>();
@@ -60,10 +63,17 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
             clear();
             dimension = view.dimension();
         }
+        int minX = view.x() - MAP_RADIUS;
+        int minZ = view.z() - MAP_RADIUS;
+        var labels = new HashMap<Long, String>();
+        for (var label : TerritoryLabels.collect(view.tiles(), minX, minZ, 2 * MAP_RADIUS + 1)) {
+            labels.put(ChunkPos.asLong(minX + label.column(), minZ + label.row()), label.team());
+        }
         var updated = new HashMap<Long, Style>();
         for (var tile : view.tiles()) {
-            updated.put(ChunkPos.asLong(tile.x(), tile.z()), new Style(tile.team(), tile.team().equals(view.team()),
-                    tile.forced() && view.limits().forceEnabled()));
+            long chunk = ChunkPos.asLong(tile.x(), tile.z());
+            updated.put(chunk, new Style(tile.team(), tile.team().equals(view.team()),
+                    tile.forced() && view.limits().forceEnabled(), labels.get(chunk)));
         }
         drawn.entrySet().removeIf(entry -> {
             if (entry.getValue().style().equals(updated.get(entry.getKey()))) return false;
@@ -82,6 +92,7 @@ public final class JourneyMapTerritoryPlugin implements IClientPlugin, Territory
         var polygon = new PolygonOverlay(getModId(), ResourceKey.create(Registries.DIMENSION, dimension),
                 shape, PolygonHelper.createChunkPolygon(pos.x, 64, pos.z));
         polygon.setActiveUIs(Context.UI.Fullscreen, Context.UI.Minimap);
+        polygon.setLabel(style.label());
         polygon.setOverlayGroupName(Component.translatable("screen.sc_qeusts.territory.title").getString());
         polygon.setTitle(Component.translatable(style.forced() ? "screen.sc_qeusts.territory.forced_tile"
                 : "screen.sc_qeusts.territory.claimed_tile", pos.x, pos.z, style.team()).getString());
